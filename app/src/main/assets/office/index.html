@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="reader.css">
+  <title>Читальня</title>
+</head>
+<body>
+  <div id="status" role="status">Відкриваємо документ…</div>
+  <div id="viewer" aria-label="Вміст документа"></div>
+  <script src="vendor/flyfish-file-viewer-web-full.iife.js"></script>
+  <script src="vendor/rtf/WMFJS.bundle.min.js"></script>
+  <script src="vendor/rtf/EMFJS.bundle.min.js"></script>
+  <script src="vendor/rtf/RTFJS.bundle.min.js"></script>
+  <script src="messages.uk.js"></script>
+  <nav id="reader-navigation" aria-label="Керування документом">
+    <button id="reader-previous" aria-label="Попередня сторінка">‹</button>
+    <button id="reader-position" aria-label="Перейти до сторінки">Документ</button>
+    <button id="reader-next" aria-label="Наступна сторінка">›</button>
+    <button id="reader-fit-width">За шириною</button>
+    <button id="reader-fit-page">Ціла сторінка</button>
+    <button id="reader-mode">По слайдах</button>
+    <button id="reader-thumbnails-toggle">Слайди</button>
+    <select id="reader-sheet" aria-label="Вибрати аркуш"></select>
+    <button id="reader-hide-tools" aria-label="Сховати панелі">Сховати</button>
+  </nav>
+  <button id="reader-show-tools" hidden aria-label="Показати панелі">Керування</button>
+  <aside id="reader-thumbnails" hidden aria-label="Мініатюри слайдів"></aside>
+  <div id="reader-jump-panel" hidden><form id="reader-jump-form"><label for="reader-jump">Номер сторінки</label><input id="reader-jump" type="number" min="1" required><button type="submit">Перейти</button></form></div>
+  <script src="office-ui.js"></script>
+  <script src="reader.js"></script>
+</body>
+</html>

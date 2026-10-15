@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="18" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-09-29T22:59:35" hostname="localhost">
+  <testsuite name="com.ccs.documentreader.ApplicationSmokeTest" tests="1" failures="0" errors="0" skipped="0" time="4.009" timestamp="2026-09-29T22:59:35" hostname="localhost">
+    <properties>
+      <property name="device" value="R52N60FM4ZK" />
+    </properties>
+    <testcase name="navigationAndUkrainianSettings" classname="com.ccs.documentreader.ApplicationSmokeTest" time="4.009" />
+  </testsuite>
+  <testsuite name="com.ccs.documentreader.OfficeRenderingTest" tests="6" failures="0" errors="0" skipped="0" time="14.079" timestamp="2026-09-29T22:59:35" hostname="localhost">
+    <properties>
+      <property name="device" value="R52N60FM4ZK" />
+    </properties>
+    <testcase name="rtfFormatting" classname="com.ccs.documentreader.OfficeRenderingTest" time="3.122" />
+    <testcase name="xlsxImagesAndSheets" classname="com.ccs.documentreader.OfficeRenderingTest" time="2.316" />
+    <testcase name="doxAliasUsesActualDocxContent" classname="com.ccs.documentreader.OfficeRenderingTest" time="2.476" />
+    <testcase name="docxImagesAndLayout" classname="com.ccs.documentreader.OfficeRenderingTest" time="2.166" />
+    <testcase name="docsAliasUsesActualDocxContent" classname="com.ccs.documentreader.OfficeRenderingTest" time="2.132" />
+    <testcase name="pptxImagesAndLayout" classname="com.ccs.documentreader.OfficeRenderingTest" time="1.867" />
+  </testsuite>
+  <testsuite name="com.ccs.documentreader.ReaderFailureTest" tests="1" failures="0" errors="0" skipped="0" time="0.987" timestamp="2026-09-29T22:59:35" hostname="localhost">
+    <properties>
+      <property name="device" value="R52N60FM4ZK" />
+    </properties>
+    <testcase name="drmErrorDisablesReaderActionsAndSurvivesRotation" classname="com.ccs.documentreader.ReaderFailureTest" time="0.987" />
+  </testsuite>
+  <testsuite name="com.ccs.documentreader.ReaderRenderingTest" tests="2" failures="0" errors="0" skipped="0" time="2.582" timestamp="2026-09-29T22:59:35" hostname="localhost">
+    <properties>
+      <property name="device" value="R52N60FM4ZK" />
+    </properties>
+    <testcase name="fb2DisplaysDocumentText" classname="com.ccs.documentreader.ReaderRenderingTest" time="1.017" />
+    <testcase name="epubXhtmlDisplaysDocumentText" classname="com.ccs.documentreader.ReaderRenderingTest" time="1.565" />
+  </testsuite>
+  <testsuite name="com.ccs.documentreader.reader.RendererIntegrationTest" tests="8" failures="0" errors="0" skipped="0" time="0.355" timestamp="2026-09-29T22:59:35" hostname="localhost">
+    <properties>
+      <property name="device" value="R52N60FM4ZK" />
+    </properties>
+    <testcase name="pdfRendersBitmap" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.244" />
+    <testcase name="roomPersistsProgressAndTags" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.028" />
+    <testcase name="officeTablesAndSparseCells" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.010" />
+    <testcase name="epubSpineAndImages" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.010" />
+    <testcase name="fb2PreservesParagraphAndTable" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.006" />
+    <testcase name="yamlTreeAndUnsafeTags" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.042" />
+    <testcase name="zipTraversalRejected" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.007" />
+    <testcase name="drmWarning" classname="com.ccs.documentreader.reader.RendererIntegrationTest" time="0.008" />
+  </testsuite>
+</testsuites>

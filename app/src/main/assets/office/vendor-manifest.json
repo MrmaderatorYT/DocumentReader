@@ -1,0 +1,338 @@
+{
+  "archives": [
+    {
+      "archive": "codepage-1.15.0.tgz",
+      "name": "codepage",
+      "version": "1.15.0",
+      "license": "Apache-2.0",
+      "sha256": "619fa745a7548bdc77d39e9b6a282ae53960b396664e97a25c262c1d405365a9",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/SheetJS/js-codepage.git"
+      }
+    },
+    {
+      "archive": "dingbat-to-unicode-1.0.1.tgz",
+      "name": "dingbat-to-unicode",
+      "version": "1.0.1",
+      "license": "BSD-2-Clause",
+      "sha256": "e3360a80e59952789ca59b499dd443796a43a698c3b45d5ae3a3dfb2bef9560a",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/mwilliamson/dingbat-to-unicode.git"
+      }
+    },
+    {
+      "archive": "dompurify-3.4.15.tgz",
+      "name": "dompurify",
+      "version": "3.4.15",
+      "license": "(MPL-2.0 OR Apache-2.0)",
+      "sha256": "4f5d49223fa056790019d990e5e4207166a86ac13d9ec8c73d828c63d75b34b5",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/cure53/DOMPurify.git"
+      }
+    },
+    {
+      "archive": "e-virt-table-1.4.15.tgz",
+      "name": "e-virt-table",
+      "version": "1.4.15",
+      "license": "MIT",
+      "sha256": "503b0b3209f3ec60e971c74df084d879cb147d05766e8200cdc79550f62df82f",
+      "repository": {
+        "type": "git",
+        "url": "git@github.com:laichuangwen/e-virt-table.git"
+      }
+    },
+    {
+      "archive": "file-viewer-core-3.1.2.tgz",
+      "name": "@file-viewer/core",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "5573626d7d4c8563df8da99067c3160d2acc1ec3ecc52c29cdc3addd0a569bd5",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/core"
+      }
+    },
+    {
+      "archive": "file-viewer-doc-3.1.2.tgz",
+      "name": "@file-viewer/doc",
+      "version": "3.1.2",
+      "license": "MIT",
+      "sha256": "c63131275c539d782a4e969e9f4bf78a5fd44371c9b03d45c0f90a51d2bf4779",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/renderers/doc"
+      }
+    },
+    {
+      "archive": "file-viewer-docx-0.3.32.tgz",
+      "name": "@file-viewer/docx",
+      "version": "0.3.32",
+      "license": "Apache-2.0",
+      "sha256": "d89c258248b77ef91a82511601329aae995891065b15ddd5fe35ed8accaab459",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/docxjs.git"
+      }
+    },
+    {
+      "archive": "file-viewer-pptx-3.1.2.tgz",
+      "name": "@file-viewer/pptx",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "f4e93113da9afdc0664bd7f80486a0e2ce89c0dd34683bc6338ec9710b69596f",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/renderers/pptx"
+      }
+    },
+    {
+      "archive": "file-viewer-renderer-pptx-3.1.2.tgz",
+      "name": "@file-viewer/renderer-pptx",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "692ae0945c4e7509cef147ee8fa681c233f36111feb038f78dd5df82b3b11dc3",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/renderers/presentation-pptx"
+      }
+    },
+    {
+      "archive": "file-viewer-renderer-presentation-3.1.2.tgz",
+      "name": "@file-viewer/renderer-presentation",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "9dedcee2ab9d0c1befc140aac2dfb5a40f20cb7af314dfca9a8f3c6f3b9eea33",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/renderers/presentation"
+      }
+    },
+    {
+      "archive": "file-viewer-renderer-spreadsheet-3.1.2.tgz",
+      "name": "@file-viewer/renderer-spreadsheet",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "9e4bed5cc79c5097150f8566391353bf91bc8197f05e88e6b038e0301e5e5341",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/renderers/spreadsheet"
+      }
+    },
+    {
+      "archive": "file-viewer-renderer-word-3.1.2.tgz",
+      "name": "@file-viewer/renderer-word",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "99bbbe4c0ac10c8f6b4b7d389ba7c23b1c46345679a88d098dc7dd5035d5a391",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/renderers/word"
+      }
+    },
+    {
+      "archive": "file-viewer-web-3.1.2.tgz",
+      "name": "@file-viewer/web",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "8ee7cf5b249579d89392a94f46e10a8edce2cb507a7612e91708959b7bb24149",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/components/web"
+      }
+    },
+    {
+      "archive": "file-viewer-web-full-3.1.2.tgz",
+      "name": "@file-viewer/web-full",
+      "version": "3.1.2",
+      "license": "Apache-2.0",
+      "sha256": "cf19deba7383f96e236eb28db47a4279dd3ce754b65fcfeb7ef31484a0887ea8",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+        "directory": "packages/components/web-full"
+      },
+      "files": {
+        "package/dist/flyfish-file-viewer-web-full.iife.js": "flyfish-file-viewer-web-full.iife.js",
+        "package/dist/renderers/word.iife.js": "renderers/word.iife.js",
+        "package/dist/renderers/presentation.iife.js": "renderers/presentation.iife.js",
+        "package/dist/renderers/spreadsheet.iife.js": "renderers/spreadsheet.iife.js",
+        "package/dist/vendor/docx/docx.worker.js": "vendor/docx/docx.worker.js",
+        "package/dist/vendor/docx/jszip.min.js": "vendor/docx/jszip.min.js",
+        "package/dist/vendor/pptx/pptx.worker.js": "vendor/pptx/pptx.worker.js",
+        "package/dist/vendor/xlsx/sheet.worker.js": "vendor/xlsx/sheet.worker.js"
+      }
+    },
+    {
+      "archive": "floating-ui-core-1.8.0.tgz",
+      "name": "@floating-ui/core",
+      "version": "1.8.0",
+      "license": "MIT",
+      "sha256": "c86371bdb19948a71591d36f23ec33d2b54e06503bd5c2e00a2dbbfa389622fd",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/floating-ui/floating-ui.git",
+        "directory": "packages/core"
+      }
+    },
+    {
+      "archive": "floating-ui-dom-1.8.0.tgz",
+      "name": "@floating-ui/dom",
+      "version": "1.8.0",
+      "license": "MIT",
+      "sha256": "b9511cc8fd8898c7c67143ff8dd93a3d427108632c801a546ae72ab1df3cd6a5",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/floating-ui/floating-ui.git",
+        "directory": "packages/dom"
+      }
+    },
+    {
+      "archive": "floating-ui-utils-0.2.12.tgz",
+      "name": "@floating-ui/utils",
+      "version": "0.2.12",
+      "license": "MIT",
+      "sha256": "fe0800a3de3d9c819bf63e525bf26080ce692969dda400c715780141a187928f",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/floating-ui/floating-ui.git",
+        "directory": "packages/utils"
+      }
+    },
+    {
+      "archive": "immediate-3.0.6.tgz",
+      "name": "immediate",
+      "version": "3.0.6",
+      "license": "MIT",
+      "sha256": "98c792f39650b00818c05dcc407902034dc4092f368596b37658d44f28739d11",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/calvinmetcalf/immediate.git"
+      }
+    },
+    {
+      "archive": "jszip-3.10.2.tgz",
+      "name": "jszip",
+      "version": "3.10.2",
+      "license": "(MIT OR GPL-3.0-or-later)",
+      "sha256": "4ee15dcb3f5433b736a41d091bcad37facee4a4aa96f9e21194789da886ac226",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/Stuk/jszip.git"
+      }
+    },
+    {
+      "archive": "lie-3.3.0.tgz",
+      "name": "lie",
+      "version": "3.3.0",
+      "license": "MIT",
+      "sha256": "2db8461cd4a10e2fc3588c8c55da34d33465ff81cc19c72416bbcaec7ee6a36e",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/calvinmetcalf/lie.git"
+      }
+    },
+    {
+      "archive": "pako-1.0.11.tgz",
+      "name": "pako",
+      "version": "1.0.11",
+      "license": "(MIT AND Zlib)",
+      "sha256": "0d4028dc0352a740c30cbfd772917f2744986d42bfa0b06ec7642bffe7ad3941",
+      "repository": "nodeca/pako"
+    },
+    {
+      "archive": "readable-stream-2.3.8.tgz",
+      "name": "readable-stream",
+      "version": "2.3.8",
+      "license": "MIT",
+      "sha256": "1648613948f68ac9cbbe8f72a3f93a67ecdb862ffb57946a2c0bbb5a1479a532",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/nodejs/readable-stream"
+      }
+    },
+    {
+      "archive": "rtf.js-3.0.9.tgz",
+      "name": "rtf.js",
+      "version": "3.0.9",
+      "license": "MIT",
+      "sha256": "2949673708187bd3c04e6833ca6f34b1e329a7a698acf01aa3c4ccce7f5360cc",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/tbluemel/rtf.js.git"
+      },
+      "files": {
+        "package/dist/RTFJS.bundle.min.js": "rtf/RTFJS.bundle.min.js",
+        "package/dist/EMFJS.bundle.min.js": "rtf/EMFJS.bundle.min.js",
+        "package/dist/WMFJS.bundle.min.js": "rtf/WMFJS.bundle.min.js"
+      }
+    },
+    {
+      "archive": "setimmediate-1.0.5.tgz",
+      "name": "setimmediate",
+      "version": "1.0.5",
+      "license": "MIT",
+      "sha256": "5cb9fc22698364ed42c02d6aa3dc50ffeafa68452ae84699672e3dfd74922c9e",
+      "repository": "YuzuJS/setImmediate"
+    },
+    {
+      "archive": "styled-exceljs-0.21.6.tgz",
+      "name": "styled-exceljs",
+      "version": "0.21.6",
+      "license": "Apache-2.0",
+      "sha256": "4aa2800a2d4e286bf9c06db866a26796a719b848ad9ba2f4eb3ff836a813eba7",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flyfish-dev/styled-exceljs.git"
+      }
+    },
+    {
+      "archive": "tinycolor2-1.6.0.tgz",
+      "name": "tinycolor2",
+      "version": "1.6.0",
+      "license": "MIT",
+      "sha256": "1fd8164c4b0e1bad09bf2252705fbcf6789dcce7c121aa52b515dd6438eb635b",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/bgrins/TinyColor.git"
+      }
+    },
+    {
+      "archive": "utif-3.1.0.tgz",
+      "name": "utif",
+      "version": "3.1.0",
+      "license": "MIT",
+      "sha256": "30104fa81f0556b5b60fd5f9695a51e45b48f64abb5226977d02490072128f8a",
+      "repository": "github:photopea/UTIF.js"
+    },
+    {
+      "archive": "xmldom-xmldom-0.9.12.tgz",
+      "name": "@xmldom/xmldom",
+      "version": "0.9.12",
+      "license": "MIT",
+      "sha256": "08245e18c248b957b4c6e07f8549ad5f55ae11b7a8abd4c1113a0fd61ddc67ee",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/xmldom/xmldom.git"
+      }
+    }
+  ],
+  "excluded": [
+    "@file-viewer/ppt proprietary runtime"
+  ],
+  "patches": [
+    "RTF loader wired to bundled MIT RTF.js",
+    "Ukrainian e-virt-table messages",
+    "Preserve sparse custom row-height arrays in spreadsheet JS and Worker"
+  ]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" ?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/library" android:title="Бібліотека" android:icon="@drawable/ic_book_open"/>
+    <item android:id="@+id/favorites" android:title="Обране" android:icon="@drawable/ic_star"/>
+    <item android:id="@+id/settings" android:title="Налаштування" android:icon="@drawable/ic_settings"/>
+</menu>

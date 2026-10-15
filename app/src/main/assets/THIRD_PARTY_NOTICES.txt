@@ -1,0 +1,21 @@
+Читальня використовує відкриті бібліотеки:
+
+AndroidX (Activity, AppCompat, Core, RecyclerView, Lifecycle, Room)
+Android Open Source Project / Google — Apache License 2.0
+https://developer.android.com/jetpack/androidx
+
+Material Components for Android
+Google — Apache License 2.0
+https://github.com/material-components/material-components-android
+
+SnakeYAML 2.4
+SnakeYAML developers — Apache License 2.0
+https://bitbucket.org/snakeyaml/snakeyaml
+
+Kotlin Standard Library / kotlinx.coroutines (транзитивні залежності AndroidX)
+JetBrains — Apache License 2.0
+https://github.com/JetBrains/kotlin
+https://github.com/Kotlin/kotlinx.coroutines
+
+Власний код застосунку написаний на Java.
+Текст Apache License 2.0 наведено нижче.

@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="?android:attr/colorBackground">
+<com.google.android.material.navigationrail.NavigationRailView android:id="@+id/navigation" android:layout_width="88dp" android:layout_height="match_parent" android:background="?attr/colorSurfaceContainerLow" app:labelVisibilityMode="unlabeled" app:headerLayout="@layout/rail_header" app:menu="@menu/main_navigation"/>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical">
+<com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" android:layout_width="match_parent" android:layout_height="64dp" android:paddingStart="20dp" app:title="Читальня" app:titleTextAppearance="@style/TextAppearance.Chytalnia.Brand"/>
+<FrameLayout android:id="@+id/main" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+</LinearLayout></LinearLayout>

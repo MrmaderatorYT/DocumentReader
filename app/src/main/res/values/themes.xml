@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DocumentReader.Base" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#22694F</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#D7EFDF</item>
+        <item name="colorOnPrimaryContainer">#174C34</item>
+        <item name="colorSecondary">#75633E</item>
+        <item name="colorSecondaryContainer">#E6EBD5</item>
+        <item name="colorOnSecondaryContainer">#35442C</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="android:colorBackground">#F6F8F4</item>
+        <item name="colorSurface">#F6F8F4</item>
+        <item name="colorSurfaceContainerLow">#FFFFFF</item>
+        <item name="colorSurfaceContainer">#EDF2EC</item>
+        <item name="colorSurfaceContainerHigh">#E6EDE4</item>
+        <item name="colorOnSurface">#1C2C23</item>
+        <item name="colorOnSurfaceVariant">#627466</item>
+        <item name="colorOutlineVariant">#DBE5DA</item>
+        <item name="colorOutline">#8C9D8D</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#18211C</item>
+    </style>
+    <style name="Theme.DocumentReader" parent="Theme.DocumentReader.Base" />
+</resources>

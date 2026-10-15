@@ -1,0 +1,83 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+def isolatedVerification = providers.gradleProperty("readerVerification").isPresent()
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach {
+    doFirst {
+        if (!isolatedVerification) {
+            throw new GradleException("Use -PreaderVerification=true: connected tests must not reset the user's debug library.")
+        }
+    }
+}
+
+android {
+    namespace 'com.ccs.documentreader'
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId "com.ccs.documentreader"
+        def requestedAbi = providers.gradleProperty("readerAbi").orNull
+        if (requestedAbi != null) ndk { abiFilters requestedAbi }
+        minSdk 23
+        targetSdk 37
+        versionCode 2
+        versionName "1.1"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ["room.schemaLocation": "$projectDir/schemas".toString()]
+            }
+        }
+    }
+
+    def releaseKey = providers.environmentVariable("READER_KEYSTORE").orNull
+    if (releaseKey != null) {
+        signingConfigs {
+            production {
+                storeFile file(releaseKey)
+                storePassword providers.environmentVariable("READER_STORE_PASSWORD").get()
+                keyAlias providers.environmentVariable("READER_KEY_ALIAS").get()
+                keyPassword providers.environmentVariable("READER_KEY_PASSWORD").get()
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix isolatedVerification ? ".officeverification" : ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            if (releaseKey != null) signingConfig signingConfigs.production
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro' 
+            optimization {
+                enable true
+            }
+        }
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation "androidx.room:room-runtime:2.8.4"
+    annotationProcessor "androidx.room:room-compiler:2.8.4"
+    implementation "org.yaml:snakeyaml:2.4"
+    implementation "androidx.activity:activity:1.13.0"
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
+    implementation "androidx.lifecycle:lifecycle-viewmodel:2.10.0"
+    implementation "androidx.lifecycle:lifecycle-livedata:2.10.0"
+    implementation libs.appcompat
+    implementation libs.constraintlayout
+    implementation libs.material
+    testImplementation libs.junit
+    androidTestImplementation "androidx.test:core:1.7.0"
+    androidTestImplementation libs.espresso.core
+    androidTestImplementation libs.ext.junit
+}

@@ -1,0 +1,4 @@
+<resources>
+<style name="TextAppearance.Chytalnia.Brand" parent="TextAppearance.Material3.TitleLarge"><item name="android:fontFamily">sans-serif-medium</item><item name="android:textSize">20sp</item><item name="android:letterSpacing">0.01</item></style>
+<style name="TextAppearance.Chytalnia.ReaderTitle" parent="TextAppearance.Material3.TitleMedium"><item name="android:textSize">16sp</item></style>
+</resources>

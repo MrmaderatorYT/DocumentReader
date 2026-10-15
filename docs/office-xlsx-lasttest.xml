@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-09-29T23:04:39" hostname="localhost">
+  <testsuite name="com.ccs.documentreader.OfficeRenderingTest" tests="1" failures="0" errors="0" skipped="0" time="3.915" timestamp="2026-09-29T23:04:39" hostname="localhost">
+    <properties>
+      <property name="device" value="R52N60FM4ZK" />
+    </properties>
+    <testcase name="xlsxImagesAndSheets" classname="com.ccs.documentreader.OfficeRenderingTest" time="3.915" />
+  </testsuite>
+</testsuites>

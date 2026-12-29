@@ -14,13 +14,13 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class ApplicationSmokeTest {
   @Test
-  public void navigationAndUkrainianSettings() {
+  public void navigationAndSettings() {
     try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
       onView(withId(R.id.navigation)).check(matches(isDisplayed()));
       onView(withId(R.id.settings)).perform(click());
-      onView(withText("Тема застосунку")).check(matches(isDisplayed()));
+      onView(withText("App theme")).check(matches(isDisplayed()));
       onView(withId(R.id.favorites)).perform(click());
-      onView(withText("Обрані документи")).check(matches(isDisplayed()));
+      onView(withText("Favorite documents")).check(matches(isDisplayed()));
     }
   }
 }

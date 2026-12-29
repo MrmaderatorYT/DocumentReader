@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_margin">16dp</dimen>
+    <dimen name="grid_gap">12dp</dimen>
+    <!-- Narrowest cover card; the grid fits as many columns as this allows. -->
+    <dimen name="cover_min_width">112dp</dimen>
+    <dimen name="title_top">12dp</dimen>
+    <!-- Content stops growing here on wide windows. -->
+    <dimen name="content_max_width">1120dp</dimen>
+    <dimen name="reader_bottom_bar">64dp</dimen>
+    <bool name="navigation_rail">false</bool>
+</resources>

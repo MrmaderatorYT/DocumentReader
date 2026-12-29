@@ -16,6 +16,38 @@ public class DocumentTest {
     assertFalse(Document.supported("payload.apk"));
   }
 
+  private static Document document(String name, String tags) {
+    Document document = new Document();
+    document.name = name;
+    document.format = Document.format(name);
+    document.tags = tags;
+    return document;
+  }
+
+  @Test
+  public void titleHidesTheExtension() {
+    assertEquals("Книга", document("Книга.FB2.ZIP", "").title());
+    assertEquals("Звіт 2.0", document("Звіт 2.0.docx", "").title());
+    assertEquals("README", document("README", "").title());
+    assertEquals(".txt", document(".txt", "").title());
+  }
+
+  @Test
+  public void searchLooksAtNamesAndTags() {
+    Document document = document("Їжак і Ґанок.epub", "Казки, ДІТЯМ");
+    for (String found : new String[] {"ґанок", "їжак", "epub", "дітям", ""})
+      assertTrue(found, document.matches(found));
+    assertFalse(document.matches("роман"));
+  }
+
+  @Test
+  public void everyFormatHasACategory() {
+    assertEquals(Document.BOOKS, Document.category("fb2.zip"));
+    assertEquals(Document.DATA, Document.category("xlsx"));
+    assertEquals(Document.COMICS, Document.category("cbz"));
+    assertEquals(Document.DOCUMENTS, Document.category("pdf"));
+  }
+
   @Test
   public void rejectsTraversal() throws Exception {
     assertEquals("OPS/images/cover.png", SafeFiles.resolve("OPS/book.opf", "images/cover.png"));

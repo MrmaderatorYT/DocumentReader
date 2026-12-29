@@ -47,7 +47,7 @@ public class ReaderFailureTest {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
     try (ActivityScenario<ReaderActivity> scenario = ActivityScenario.launch(intent)) {
       awaitError();
-      onView(withText("До бібліотеки")).check(matches(isDisplayed()));
+      onView(withText("Go to library")).check(matches(isDisplayed()));
       scenario.onActivity(activity -> assertNoReaderActions(activity.getWindow().getDecorView()));
       scenario.recreate();
       awaitError();
@@ -69,7 +69,7 @@ public class ReaderFailureTest {
 
               public void perform(UiController controller, View root) {
                 long deadline = SystemClock.uptimeMillis() + 10000;
-                while (!contains(root, "Документ недоступний")) {
+                while (!contains(root, "Document unavailable")) {
                   if (SystemClock.uptimeMillis() > deadline)
                     throw new AssertionError("Reader did not display DRM error");
                   controller.loopMainThreadForAtLeast(50);

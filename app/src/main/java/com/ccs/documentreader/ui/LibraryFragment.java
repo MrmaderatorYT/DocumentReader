@@ -1,385 +1,597 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.ccs.documentreader.ui;
 
-import android.content.*;
-import android.content.res.ColorStateList;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.*;
-import android.view.*;
+import android.os.Looper;
+import android.os.MessageQueue;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.*;
-import androidx.activity.result.*;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.*;
-import com.ccs.documentreader.*;
-import com.ccs.documentreader.data.CoverCache;
+import com.ccs.documentreader.R;
+import com.ccs.documentreader.ReaderActivity;
 import com.ccs.documentreader.domain.Document;
+import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.chip.*;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.navigation.NavigationBarView;
-import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.*;
 
-public final class LibraryFragment extends Fragment {
-  private LibraryViewModel vm;
-  private RecyclerView list;
-  private DocumentAdapter adapter;
-  private TextView subtitle, sectionTitle;
-  private LinearLayout browsing, emptyBody;
-  private FrameLayout empty;
-  private MaterialButton viewButton;
-  private ExtendedFloatingActionButton add;
-  private LinearProgressIndicator progress;
-  private EditText search;
-  private ChipGroup chips;
-  private int allChip;
-  private String query = "";
-  private int sort, category;
-  private boolean grid, busy;
-  private List<Document> all = Collections.emptyList();
-  private SharedPreferences preferences;
-  private LinearLayout recent, selectionTools;
-  private TextView selectionCount;
-  private final Set<Long> selected = new HashSet<>();
+/** The shelf: every document of the library, or only the favourite ones. */
+public final class LibraryFragment extends Fragment implements Section, DocumentAdapter.Actions {
+  private static final String FAVORITES = "favorites", SELECTED = "selected";
+  private static final int RECENT = 8;
+
+  /** Filter chips and section titles in the order of the categories in {@link Document}. */
+  private static final int[] FILTERS = {
+    R.id.filter_all, R.id.filter_books, R.id.filter_documents, R.id.filter_data, R.id.filter_comics
+  };
+
+  private static final int[] SECTIONS = {
+    R.string.section_all,
+    R.string.category_books,
+    R.string.category_documents,
+    R.string.category_data,
+    R.string.category_comics
+  };
+  private static final int[] SORTS = {
+    R.string.sort_name, R.string.sort_new, R.string.sort_large, R.string.sort_format,
+    R.string.sort_recent
+  };
+
   private final ActivityResultLauncher<String[]> files =
       registerForActivityResult(
           new ActivityResultContracts.OpenMultipleDocuments(),
           uris -> {
-            persist(uris);
-            if (vm != null && !uris.isEmpty()) vm.importFiles(uris);
+            if (!uris.isEmpty()) model().importFiles(uris);
           });
   private final ActivityResultLauncher<Uri> folder =
       registerForActivityResult(
           new ActivityResultContracts.OpenDocumentTree(),
           uri -> {
-            if (uri != null) {
-              persist(Collections.singletonList(uri));
-              vm.scan(uri);
-            }
+            if (uri != null) model().scan(uri);
           });
 
-  private boolean favorites() {
-    return getArguments() != null && getArguments().getBoolean("favorites");
+  private final Set<Long> selected = new HashSet<>();
+  private final OnBackPressedCallback back =
+      new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+          if (selected.isEmpty()) search.setText("");
+          else clearSelection();
+        }
+      };
+
+  private SharedPreferences preferences;
+  private List<Document> all;
+  private String query = "";
+  private int category, sort, prepared;
+  private boolean favorites, grid, rail, busy;
+
+  private RecyclerView list;
+  private DocumentAdapter documents, recent;
+  private SingleViewAdapter header, empty;
+  private AppBarLayout appBar;
+  private View heading, pinned, searchBox, searchClear, selection, progress, headerView, emptyView;
+  private EditText search;
+  private TextView subtitle, selectionCount, sectionTitle;
+  private ChipGroup filters;
+  private MaterialButton arrangement, addInline;
+  private ExtendedFloatingActionButton add;
+
+  public static LibraryFragment create(boolean favorites) {
+    LibraryFragment fragment = new LibraryFragment();
+    Bundle arguments = new Bundle();
+    arguments.putBoolean(FAVORITES, favorites);
+    fragment.setArguments(arguments);
+    return fragment;
   }
 
-  private void persist(List<Uri> uris) {
-    for (Uri uri : uris)
-      try {
-        requireContext()
-            .getContentResolver()
-            .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      } catch (SecurityException ignored) {
-      }
+  private LibraryViewModel model() {
+    return new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
   }
 
-  public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle state) {
-    Context c = requireContext();
-    preferences = c.getSharedPreferences("settings", 0);
+  @Override
+  public void onCreate(Bundle state) {
+    super.onCreate(state);
+    favorites = requireArguments().getBoolean(FAVORITES);
+    preferences = requireContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
     grid = preferences.getBoolean("grid", true);
     sort = preferences.getInt("sort", 0);
-    vm = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
-    FrameLayout root = new FrameLayout(c);
-    root.setFocusableInTouchMode(true);
-    ContentFrame bounded = new ContentFrame(c, 1040);
-    int inset =
-        Views.dp(c, getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 28 : 16);
-    bounded.setPadding(inset, 0, inset, 0);
-    root.addView(bounded, new FrameLayout.LayoutParams(-1, -1));
-    LinearLayout column = new LinearLayout(c);
-    column.setOrientation(LinearLayout.VERTICAL);
-    column.setPadding(0, Views.dp(c, 14), 0, 0);
-    bounded.addView(column, new FrameLayout.LayoutParams(-1, -1));
-    TextView title = Views.label(c, favorites() ? "Обрані документи" : "Бібліотека", 30, true);
-    LinearLayout heading = new LinearLayout(c);
-    heading.setGravity(Gravity.CENTER_VERTICAL);
-    heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-    column.addView(heading);
-    Views.gap(column, 6);
-    subtitle = Views.secondary(c, "Ваш простір для книг і документів", 14);
-    column.addView(subtitle);
-    Views.gap(column, 22);
-    progress = new LinearProgressIndicator(c);
-    progress.setIndeterminate(true);
-    progress.setVisibility(View.GONE);
-    column.addView(progress, new LinearLayout.LayoutParams(-1, Views.dp(c, 3)));
-    browsing = new LinearLayout(c);
-    browsing.setOrientation(LinearLayout.VERTICAL);
-    column.addView(browsing);
-    MaterialCardView searchBox = Views.card(c);
-    searchBox.setRadius(Views.dp(c, 16));
-    searchBox.setStrokeWidth(0);
-    searchBox.setCardBackgroundColor(
-        Views.color(c, com.google.android.material.R.attr.colorSurfaceContainerHigh));
-    LinearLayout searchRow = new LinearLayout(c);
-    searchRow.setGravity(Gravity.CENTER_VERTICAL);
-    searchRow.setPadding(Views.dp(c, 16), 0, Views.dp(c, 4), 0);
-    searchBox.addView(searchRow);
-    ImageView searchIcon = icon(c, R.drawable.ic_search);
-    searchRow.addView(searchIcon, new LinearLayout.LayoutParams(Views.dp(c, 22), Views.dp(c, 22)));
-    search = new EditText(c);
-    search.setSingleLine(true);
-    search.setTextSize(16);
-    search.setBackground(null);
-    search.setHint("Пошук у бібліотеці");
-    search.setTextColor(Views.color(c, com.google.android.material.R.attr.colorOnSurface));
-    search.setHintTextColor(
-        Views.color(c, com.google.android.material.R.attr.colorOnSurfaceVariant));
-    search.setPadding(Views.dp(c, 12), 0, Views.dp(c, 12), 0);
-    search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-    searchRow.addView(search, new LinearLayout.LayoutParams(0, Views.dp(c, 56), 1));
+    if (state != null && state.getLongArray(SELECTED) != null)
+      for (long id : state.getLongArray(SELECTED)) selected.add(id);
+  }
+
+  @Override
+  public void onSaveInstanceState(@NonNull Bundle state) {
+    super.onSaveInstanceState(state);
+    long[] ids = new long[selected.size()];
+    int i = 0;
+    for (long id : selected) ids[i++] = id;
+    state.putLongArray(SELECTED, ids);
+  }
+
+  @Override
+  public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle state) {
+    return inflater.inflate(R.layout.fragment_library, parent, false);
+  }
+
+  /** Lint takes the short list of the header for the main one, which fills the screen. */
+  @SuppressLint("InvalidSetHasFixedSize")
+  @Override
+  public void onViewCreated(@NonNull View root, Bundle state) {
+    rail = getResources().getBoolean(R.bool.navigation_rail);
+    list = root.findViewById(R.id.documents);
+    list.setHasFixedSize(true);
+    appBar = root.findViewById(R.id.app_bar);
+    heading = root.findViewById(R.id.heading);
+    pinned = root.findViewById(R.id.pinned);
+    subtitle = root.findViewById(R.id.subtitle);
+    progress = root.findViewById(R.id.busy);
+    ((TextView) root.findViewById(R.id.title))
+        .setText(favorites ? R.string.favorites_title : R.string.library_title);
+    setUpAdding(root);
+    setUpSearch(root);
+    setUpSelection(root);
+    setUpList(root);
+    setUpInsets(root);
+    requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), back);
+
+    LibraryViewModel model = model();
+    model
+        .documents()
+        .observe(
+            getViewLifecycleOwner(),
+            value -> {
+              all = value;
+              render(false);
+            });
+    model
+        .busy()
+        .observe(
+            getViewLifecycleOwner(),
+            value -> {
+              busy = value;
+              render(false);
+            });
+    model
+        .message()
+        .observe(
+            getViewLifecycleOwner(),
+            message -> {
+              if (message == null || isHidden()) return;
+              Snackbar note = Snackbar.make(root, message, Snackbar.LENGTH_LONG);
+              if (add.getVisibility() == View.VISIBLE) note.setAnchorView(add);
+              note.show();
+              model.messageShown();
+            });
+  }
+
+  private void setUpAdding(View root) {
+    add = root.findViewById(R.id.add);
+    addInline = root.findViewById(R.id.add_inline);
+    add.setOnClickListener(v -> files.launch(new String[] {"*/*"}));
+    addInline.setOnClickListener(v -> files.launch(new String[] {"*/*"}));
+  }
+
+  private void setUpSearch(View root) {
+    searchBox = root.findViewById(R.id.search_box);
+    search = root.findViewById(R.id.search);
+    searchClear = root.findViewById(R.id.search_clear);
+    searchClear.setOnClickListener(v -> search.setText(""));
+    searchBox.setOnClickListener(
+        v -> {
+          search.requestFocus();
+          keyboard().showSoftInput(search, 0);
+        });
+    search.setOnFocusChangeListener((v, focused) -> showAdding());
     search.setOnEditorActionListener(
         (v, action, event) -> {
-          if (action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
-            ((InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE))
-                .hideSoftInputFromWindow(search.getWindowToken(), 0);
-            search.clearFocus();
-            return true;
-          }
-          return false;
+          if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+          closeKeyboard();
+          return true;
         });
-    browsing.addView(searchBox, new LinearLayout.LayoutParams(-1, Views.dp(c, 56)));
-    Views.gap(browsing, 12);
-    HorizontalScrollView scroll = new HorizontalScrollView(c);
-    scroll.setHorizontalScrollBarEnabled(false);
-    chips = new ChipGroup(c);
-    chips.setSingleLine(true);
-    chips.setSingleSelection(true);
-    chips.setSelectionRequired(true);
-    chips.setChipSpacingHorizontal(Views.dp(c, 8));
-    String[] categories = {"Усі", "Книги", "Документи", "Дані", "Комікси"};
-    for (int n = 0; n < categories.length; n++) {
-      final int selected = n;
-      Chip chip = new Chip(c);
-      chip.setId(View.generateViewId());
-      if (n == 0) allChip = chip.getId();
-      chip.setText(categories[n]);
-      chip.setCheckable(true);
-      chip.setChecked(n == category);
-      chip.setEnsureMinTouchTargetSize(true);
-      chip.setCheckedIconVisible(false);
-      chip.setChipCornerRadius(Views.dp(c, 12));
-      chip.setOnCheckedChangeListener(
-          (button, checked) -> {
-            if (checked) {
-              category = selected;
-              render();
-            }
-          });
-      chips.addView(chip);
-    }
-    scroll.addView(chips);
-    browsing.addView(scroll);
-    LinearLayout tools = new LinearLayout(c);
-    tools.setGravity(Gravity.CENTER_VERTICAL);
-    sectionTitle = Views.label(c, "Усі документи", 16, true);
-    tools.addView(sectionTitle, new LinearLayout.LayoutParams(0, Views.dp(c, 48), 1));
-    sectionTitle.setGravity(Gravity.CENTER_VERTICAL);
-    MaterialButton folderButton = Views.iconButton(c, R.drawable.ic_folder, "Додати папку");
-    tools.addView(folderButton, new LinearLayout.LayoutParams(Views.dp(c, 48), Views.dp(c, 48)));
-    folderButton.setOnClickListener(v -> folder.launch(null));
-    MaterialButton sortButton = Views.iconButton(c, R.drawable.ic_sort, "Сортування документів");
-    tools.addView(sortButton, new LinearLayout.LayoutParams(Views.dp(c, 48), Views.dp(c, 48)));
-    sortButton.setOnClickListener(
-        v ->
-            new MaterialAlertDialogBuilder(c)
-                .setTitle("Сортування")
-                .setSingleChoiceItems(
-                    new String[] {
-                      "За назвою",
-                      "Спочатку нові",
-                      "Спочатку великі",
-                      "За форматом",
-                      "Нещодавно відкриті"
-                    },
-                    sort,
-                    (dialog, n) -> {
-                      sort = n;
-                      preferences.edit().putInt("sort", n).apply();
-                      dialog.dismiss();
-                      render();
-                    })
-                .setNegativeButton("Скасувати", null)
-                .show());
-    viewButton = Views.iconButton(c, R.drawable.ic_list, "Показати списком");
-    tools.addView(viewButton, new LinearLayout.LayoutParams(Views.dp(c, 48), Views.dp(c, 48)));
-    viewButton.setOnClickListener(
+    search.addTextChangedListener(
+        new TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+          @Override
+          public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+          @Override
+          public void afterTextChanged(Editable text) {
+            if (query.contentEquals(text)) return;
+            query = text.toString();
+            render(true);
+          }
+        });
+  }
+
+  private InputMethodManager keyboard() {
+    return (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+  }
+
+  private void closeKeyboard() {
+    keyboard().hideSoftInputFromWindow(search.getWindowToken(), 0);
+    search.clearFocus();
+  }
+
+  private void setUpSelection(View root) {
+    selection = root.findViewById(R.id.selection);
+    selectionCount = root.findViewById(R.id.selection_count);
+    root.findViewById(R.id.selection_close).setOnClickListener(v -> clearSelection());
+    root.findViewById(R.id.selection_all)
+        .setOnClickListener(
+            v -> {
+              for (Document d : documents.getCurrentList()) selected.add(d.id);
+              selectionChanged();
+            });
+    root.findViewById(R.id.selection_remove)
+        .setOnClickListener(
+            v ->
+                new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.remove_many_title)
+                    .setMessage(R.string.remove_many_message)
+                    .setPositiveButton(
+                        R.string.remove,
+                        (dialog, which) -> {
+                          model().remove(selected);
+                          clearSelection();
+                        })
+                    .setNegativeButton(R.string.cancel, null)
+                    .show());
+  }
+
+  private void setUpList(View root) {
+    // The rows below need it to be inflated with the right size.
+    GridLayoutManager layout = new GridLayoutManager(requireContext(), 2);
+    list.setLayoutManager(layout);
+    LayoutInflater inflater = getLayoutInflater();
+    headerView = inflater.inflate(R.layout.library_header, list, false);
+    emptyView = inflater.inflate(R.layout.item_empty, list, false);
+    header = new SingleViewAdapter(headerView);
+    empty = new SingleViewAdapter(emptyView);
+    documents = new DocumentAdapter(cardLayout(), selected, this);
+    list.setAdapter(new ConcatAdapter(header, documents, empty));
+    // Enough cards for a whole screen after a filter change. The list numbers its types itself.
+    for (int type = 0; type < 5; type++) list.getRecycledViewPool().setMaxRecycledViews(type, 24);
+    ((SimpleItemAnimator) list.getItemAnimator()).setSupportsChangeAnimations(false);
+
+    layout.setSpanSizeLookup(
+        new GridLayoutManager.SpanSizeLookup() {
+          @Override
+          public int getSpanSize(int position) {
+            return isDocument(position) ? 1 : layout.getSpanCount();
+          }
+
+          @Override
+          public int getSpanIndex(int position, int spans) {
+            return isDocument(position) ? (position - header.getItemCount()) % spans : 0;
+          }
+
+          private boolean isDocument(int position) {
+            int index = position - header.getItemCount();
+            return index >= 0 && index < documents.getItemCount();
+          }
+        });
+    list.addItemDecoration(new Spacing());
+    list.addOnLayoutChangeListener(
+        (v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+          if (r - l != oldR - oldL) v.post(this::fitColumns);
+        });
+    list.addOnScrollListener(
+        new RecyclerView.OnScrollListener() {
+          @Override
+          public void onScrolled(@NonNull RecyclerView v, int dx, int dy) {
+            if (dy > 0) add.shrink();
+            else if (dy < 0) add.extend();
+          }
+
+          @Override
+          public void onScrollStateChanged(@NonNull RecyclerView v, int state) {
+            if (state == RecyclerView.SCROLL_STATE_DRAGGING && search.hasFocus()) closeKeyboard();
+          }
+        });
+
+    RecyclerView strip = headerView.findViewById(R.id.recent);
+    recent = new DocumentAdapter(R.layout.item_recent, Collections.emptySet(), this);
+    strip.setAdapter(recent);
+    strip.setLayoutManager(
+        new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+    int gap = Views.dp(requireContext(), 12);
+    strip.addItemDecoration(
+        new RecyclerView.ItemDecoration() {
+          @Override
+          public void getItemOffsets(
+              @NonNull Rect out,
+              @NonNull View v,
+              @NonNull RecyclerView parent,
+              @NonNull RecyclerView.State state) {
+            if (parent.getChildAdapterPosition(v) < state.getItemCount() - 1) out.right = gap;
+          }
+        });
+    sectionTitle = headerView.findViewById(R.id.section_title);
+    filters = headerView.findViewById(R.id.filters);
+    filters.setOnCheckedStateChangeListener(
+        (group, ids) -> {
+          for (int i = 0; i < FILTERS.length; i++) if (ids.contains(FILTERS[i])) category = i;
+          render(true);
+        });
+    headerView.findViewById(R.id.add_folder).setOnClickListener(v -> folder.launch(null));
+    headerView.findViewById(R.id.sort).setOnClickListener(this::chooseSort);
+    arrangement = headerView.findViewById(R.id.arrangement);
+    arrangement.setOnClickListener(
         v -> {
           grid = !grid;
           preferences.edit().putBoolean("grid", grid).apply();
-          adapter.notifyDataSetChanged();
-          layoutGrid();
-          render();
-        });
-    browsing.addView(tools);
-    selectionTools = new LinearLayout(c);
-    selectionTools.setGravity(Gravity.CENTER_VERTICAL);
-    selectionCount = Views.label(c, "", 16, true);
-    selectionTools.addView(selectionCount, new LinearLayout.LayoutParams(0, -2, 1));
-    MaterialButton selectAll = Views.textButton(c, "Усі");
-    selectAll.setOnClickListener(
-        v -> {
-          for (Document d : adapter.getCurrentList()) selected.add(d.id);
-          render();
-          adapter.notifyDataSetChanged();
-        });
-    selectionTools.addView(selectAll);
-    MaterialButton removeSelected = Views.textButton(c, "Вилучити");
-    removeSelected.setOnClickListener(
-        v ->
-            new MaterialAlertDialogBuilder(c)
-                .setTitle("Вилучити вибрані документи?")
-                .setMessage("Оригінальні файли залишаться на пристрої.")
-                .setPositiveButton(
-                    "Вилучити",
-                    (dialog, which) -> {
-                      vm.removeMany(selected);
-                      selected.clear();
-                      render();
-                    })
-                .setNegativeButton("Скасувати", null)
-                .show());
-    selectionTools.addView(removeSelected);
-    MaterialButton cancelSelection = Views.textButton(c, "Скасувати");
-    cancelSelection.setOnClickListener(
-        v -> {
-          selected.clear();
-          render();
-          adapter.notifyDataSetChanged();
-        });
-    selectionTools.addView(cancelSelection);
-    column.addView(selectionTools);
-    recent = new LinearLayout(c);
-    recent.setOrientation(LinearLayout.VERTICAL);
-    column.addView(recent);
-    FrameLayout results = new FrameLayout(c);
-    column.addView(results, new LinearLayout.LayoutParams(-1, 0, 1));
-    list = new RecyclerView(c);
-    list.setClipToPadding(false);
-    boolean tablet = getResources().getConfiguration().smallestScreenWidthDp >= 600;
-    list.setPadding(0, Views.dp(c, 4), 0, Views.dp(c, tablet ? 24 : 96));
-    adapter = new DocumentAdapter();
-    adapter.setHasStableIds(true);
-    list.setAdapter(adapter);
-    list.setLayoutManager(new GridLayoutManager(c, 2));
-    if (list.getItemAnimator() instanceof SimpleItemAnimator)
-      ((SimpleItemAnimator) list.getItemAnimator()).setSupportsChangeAnimations(false);
-    results.addView(list, new FrameLayout.LayoutParams(-1, -1));
-    list.addOnLayoutChangeListener(
-        (v, l, t, r, b, ol, ot, or, ob) -> {
-          if (r - l != or - ol) layoutGrid();
-        });
-    empty = new FrameLayout(c);
-    results.addView(empty, new FrameLayout.LayoutParams(-1, -1));
-    add = new ExtendedFloatingActionButton(c);
-    add.setText("Додати файли");
-    add.setAllCaps(false);
-    add.setIconResource(R.drawable.ic_add);
-    add.setContentDescription("Додати документи до бібліотеки");
-    add.setOnClickListener(v -> files.launch(new String[] {"*/*"}));
-    FrameLayout.LayoutParams fab =
-        new FrameLayout.LayoutParams(-2, Views.dp(c, 56), Gravity.BOTTOM | Gravity.END);
-    fab.setMargins(0, 0, Views.dp(c, 24), Views.dp(c, 20));
-    if (tablet) heading.addView(add, new LinearLayout.LayoutParams(-2, Views.dp(c, 48)));
-    else root.addView(add, fab);
-    search.addTextChangedListener(
-        new TextWatcher() {
-          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-          public void onTextChanged(CharSequence s, int start, int before, int count) {
-            query = s.toString();
-            render();
-          }
-
-          public void afterTextChanged(Editable text) {}
-        });
-    search.setText(query);
-    return root;
-  }
-
-  public void onViewCreated(View root, Bundle state) {
-    vm.documents.observe(
-        getViewLifecycleOwner(),
-        documents -> {
-          all = documents;
-          render();
-        });
-    vm.busy.observe(
-        getViewLifecycleOwner(),
-        value -> {
-          busy = Boolean.TRUE.equals(value);
-          render();
-        });
-    vm.message.observe(
-        getViewLifecycleOwner(),
-        message -> {
-          if (message != null) {
-            Snackbar.make(root, message, Snackbar.LENGTH_LONG).show();
-            vm.message.setValue(null);
-          }
+          documents.setLayout(cardLayout());
+          fitColumns();
+          render(false);
         });
   }
 
-  public void onResume() {
-    super.onResume();
-    if (vm != null) vm.refresh();
+  private int cardLayout() {
+    return grid ? R.layout.item_document_grid : R.layout.item_document_list;
   }
 
-  public void onDestroyView() {
-    if (list != null) list.setAdapter(null);
-    list = null;
-    adapter = null;
-    empty = null;
-    search = null;
-    super.onDestroyView();
+  private void chooseSort(View anchor) {
+    PopupMenu menu = new PopupMenu(requireContext(), anchor);
+    for (int i = 0; i < SORTS.length; i++)
+      menu.getMenu().add(0, i, i, SORTS[i]).setCheckable(true).setChecked(i == sort);
+    menu.getMenu().setGroupCheckable(0, true, true);
+    menu.setOnMenuItemClickListener(
+        item -> {
+          sort = item.getItemId();
+          preferences.edit().putInt("sort", sort).apply();
+          render(true);
+          return true;
+        });
+    menu.show();
   }
 
-  private void layoutGrid() {
-    if (list == null) return;
+  private void setUpInsets(View root) {
+    int margin = getResources().getDimensionPixelSize(R.dimen.screen_margin);
+    View filtersScroll = headerView.findViewById(R.id.filters_scroll);
+    for (View v :
+        new View[] {
+          heading,
+          pinned,
+          filtersScroll,
+          headerView.findViewById(R.id.recent_title),
+          headerView.findViewById(R.id.recent),
+          headerView.findViewById(R.id.tools)
+        }) v.setPadding(margin, v.getPaddingTop(), margin, v.getPaddingBottom());
+    int below = Views.dp(requireContext(), rail ? 24 : 96);
+    ViewCompat.setOnApplyWindowInsetsListener(
+        root,
+        (v, insets) -> {
+          Insets bars =
+              insets.getInsets(
+                  WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+          appBar.setPadding(0, bars.top, 0, 0);
+          list.setPadding(
+              list.getPaddingLeft(), 0, list.getPaddingRight(), below + (rail ? bars.bottom : 0));
+          return insets;
+        });
+    appBar.addOnOffsetChangedListener(
+        (bar, offset) ->
+            // The heading leaves under the status bar, so it fades before it gets there.
+            heading.setAlpha(1 - Math.min(1, -offset / (heading.getHeight() * .6f + 1))));
+  }
+
+  /** As many columns as fit, with centred content on very wide windows. */
+  private void fitColumns() {
+    if (list == null || list.getWidth() == 0) return;
+    int side =
+        Math.max(
+            0,
+            (list.getWidth() - getResources().getDimensionPixelSize(R.dimen.content_max_width)) / 2);
+    if (list.getPaddingLeft() != side) {
+      list.setPadding(side, list.getPaddingTop(), side, list.getPaddingBottom());
+      int margin = getResources().getDimensionPixelSize(R.dimen.screen_margin);
+      for (View v : new View[] {heading, pinned})
+        v.setPadding(side + margin, v.getPaddingTop(), side + margin, v.getPaddingBottom());
+    }
+    int gap = getResources().getDimensionPixelSize(R.dimen.grid_gap),
+        room =
+            list.getWidth()
+                - 2 * side
+                - 2 * getResources().getDimensionPixelSize(R.dimen.screen_margin);
+    float text = Math.max(1, Math.min(1.6f, getResources().getConfiguration().fontScale));
     int spans =
-        grid ? Math.max(2, Math.min(5, list.getWidth() / Views.dp(requireContext(), 200))) : 1;
-    if (getResources().getConfiguration().fontScale > 1.4f
-        && list.getWidth() < Views.dp(requireContext(), 450)) spans = 1;
+        grid
+            ? Math.max(
+                1,
+                (room + gap)
+                    / Math.round(
+                        getResources().getDimensionPixelSize(R.dimen.cover_min_width) * text + gap))
+            : Math.max(1, room / Math.round(Views.dp(requireContext(), 420) * text));
     GridLayoutManager layout = (GridLayoutManager) list.getLayoutManager();
     if (layout.getSpanCount() != spans) layout.setSpanCount(spans);
+    list.invalidateItemDecorations();
   }
 
-  private String documentCount(int count) {
-    int last = count % 10, hundred = count % 100;
-    String word =
-        hundred >= 11 && hundred <= 14
-            ? "документів"
-            : last == 1 ? "документ" : last >= 2 && last <= 4 ? "документи" : "документів";
-    return count + " " + word;
-  }
+  /** Equal gaps between cards and screen margins at the sides; the header spans the full width. */
+  private final class Spacing extends RecyclerView.ItemDecoration {
+    private final int margin = getResources().getDimensionPixelSize(R.dimen.screen_margin),
+        gap = getResources().getDimensionPixelSize(R.dimen.grid_gap),
+        below = Views.dp(requireContext(), 8);
 
-  private int group(String f) {
-    if (f.matches("epub|fb2(\\.zip)?|mobi|azw3?|prc")) return 1;
-    if (f.matches("csv|json|ya?ml|xlsx?")) return 3;
-    if (f.matches("cb[rz]")) return 4;
-    return 2;
-  }
-
-  private void render() {
-    if (list == null || adapter == null) return;
-    List<Document> filtered = new ArrayList<>();
-    int eligible = 0;
-    for (Document d : all) {
-      if (favorites() && !d.favorite) continue;
-      eligible++;
-      if ((category == 0 || group(d.format) == category)
-          && (d.name + " " + d.tags)
-              .toLowerCase(Locale.ROOT)
-              .contains(query.toLowerCase(Locale.ROOT))) filtered.add(d);
+    @Override
+    public void getItemOffsets(
+        @NonNull Rect out,
+        @NonNull View v,
+        @NonNull RecyclerView parent,
+        @NonNull RecyclerView.State state) {
+      if (!(parent.getChildViewHolder(v) instanceof DocumentAdapter.Holder)) return;
+      int spans = ((GridLayoutManager) parent.getLayoutManager()).getSpanCount();
+      int column = ((GridLayoutManager.LayoutParams) v.getLayoutParams()).getSpanIndex();
+      // Each cell gives up the same total width, only its split between the sides differs.
+      int start = margin + column * (gap - 2 * margin) / spans;
+      int end = (2 * margin + (spans - 1) * gap) / spans - start;
+      boolean rtl = parent.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+      out.set(rtl ? end : start, 0, rtl ? start : end, grid ? below : 0);
     }
+  }
+
+  @Override
+  public void onHiddenChanged(boolean hidden) {
+    if (hidden) back.setEnabled(false);
+    else render(false);
+  }
+
+  @Override
+  public void onResume() {
+    super.onResume();
+    model().refresh();
+  }
+
+  @Override
+  public void onDestroyView() {
+    super.onDestroyView();
+    list.setAdapter(null);
+    list = null;
+  }
+
+  @Override
+  public void scrollToTop() {
+    if (list == null) return;
+    appBar.setExpanded(true, true);
+    // A long list is brought near first, otherwise the animation would run for seconds.
+    GridLayoutManager layout = (GridLayoutManager) list.getLayoutManager();
+    int near = layout.getSpanCount() * 6;
+    if (layout.findFirstVisibleItemPosition() > near) list.scrollToPosition(near);
+    list.smoothScrollToPosition(0);
+  }
+
+  private void render(boolean fromStart) {
+    if (list == null || all == null || isHidden()) return;
+    String text = query.trim().toLowerCase(Locale.ROOT);
+    int[] counts = new int[FILTERS.length];
+    int total = 0;
+    List<Document> shown = new ArrayList<>(), reading = new ArrayList<>();
+    Set<Long> available = new HashSet<>();
+    for (Document d : all) {
+      available.add(d.id);
+      if (favorites && !d.favorite) continue;
+      total++;
+      int group = Document.category(d.format);
+      counts[group]++;
+      if ((category == 0 || group == category) && (text.isEmpty() || d.matches(text))) shown.add(d);
+      if (d.opened > 0 && d.progress < 100) reading.add(d);
+    }
+    if (category != 0 && counts[category] == 0 && total > 0) {
+      filters.check(R.id.filter_all);
+      return;
+    }
+    selected.retainAll(available);
+    sort(shown);
+
+    boolean browsing = text.isEmpty() && category == 0;
+    subtitle.setText(
+        total > 0
+            ? documentCount(total)
+            : getString(favorites ? R.string.favorites_subtitle : R.string.library_subtitle));
+    Views.show(pinned, total > 0 || busy);
+    Views.show(searchClear, !query.isEmpty());
+    Views.show(progress, busy);
+    sectionTitle.setText(
+        text.isEmpty() ? getString(SECTIONS[category]) : getString(R.string.section_found, shown.size()));
+    arrangement.setIconResource(grid ? R.drawable.ic_list : R.drawable.ic_grid);
+    arrangement.setContentDescription(getString(grid ? R.string.show_list : R.string.show_grid));
+    int groups = 0;
+    for (int i = 1; i < FILTERS.length; i++) {
+      Views.show(headerView.findViewById(FILTERS[i]), counts[i] > 0);
+      if (counts[i] > 0) groups++;
+    }
+    Views.show(headerView.findViewById(R.id.filters_scroll), groups > 1);
+    Views.show(headerView.findViewById(R.id.add_folder), !favorites);
+    Views.show(
+        headerView.findViewById(R.id.recent_block),
+        browsing && !favorites && selected.isEmpty() && !reading.isEmpty());
+    Collections.sort(reading, (a, b) -> Long.compare(b.opened, a.opened));
+    recent.submitList(new ArrayList<>(reading.subList(0, Math.min(RECENT, reading.size()))));
+
+    showSelection();
+    showAdding();
+    if (shown.isEmpty()) showEmpty(total == 0);
+    header.setVisible(total > 0);
+    empty.setVisible(shown.isEmpty());
+    documents.submitList(
+        shown,
+        () -> {
+          if (list == null) return;
+          // A card that has moved to another column would keep the gaps of its old one.
+          list.invalidateItemDecorations();
+          if (fromStart) list.scrollToPosition(0);
+          if (prepared == cardLayout() || documents.getItemCount() == 0) return;
+          prepared = cardLayout();
+          list.postDelayed(this::prepareCards, 400);
+        });
+  }
+
+  /**
+   * Makes the cards of the next rows while nothing else happens, one at a time. Otherwise the first
+   * swipe would have to wait for all of them.
+   */
+  private void prepareCards() {
+    if (list == null) return;
+    int rows = 3, cards = Math.min(24, rows * ((GridLayoutManager) list.getLayoutManager()).getSpanCount());
+    Looper.myQueue()
+        .addIdleHandler(
+            new MessageQueue.IdleHandler() {
+              private int left = cards;
+
+              @Override
+              public boolean queueIdle() {
+                if (list == null
+                    || documents.getItemCount() == 0
+                    || list.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) return false;
+                RecyclerView.Adapter<?> adapter = list.getAdapter();
+                list.getRecycledViewPool()
+                    .putRecycledView(
+                        adapter.createViewHolder(
+                            list, adapter.getItemViewType(header.getItemCount())));
+                // Without a message in the queue it would not become idle again.
+                list.post(() -> {});
+                return --left > 0;
+              }
+            });
+  }
+
+  /** The list arrives in alphabetical order, which stays inside equal groups. */
+  private void sort(List<Document> shown) {
+    if (sort == 0) return;
     Collections.sort(
-        filtered,
+        shown,
         (a, b) ->
             sort == 1
                 ? Long.compare(b.added, a.added)
@@ -387,388 +599,143 @@ public final class LibraryFragment extends Fragment {
                     ? Long.compare(b.size, a.size)
                     : sort == 3
                         ? a.format.compareTo(b.format)
-                        : sort == 4
-                            ? Long.compare(b.opened, a.opened)
-                            : a.name.compareToIgnoreCase(b.name));
-    subtitle.setText(
-        eligible == 0
-            ? (favorites() ? "Тримайте улюблене під рукою" : "Ваш простір для книг і документів")
-            : documentCount(eligible) + " · місце читання зберігається");
-    sectionTitle.setText(
-        query.isEmpty()
-            ? (category == 0 ? "Усі документи" : "Вибрана категорія")
-            : "Результати пошуку");
-    viewButton.setIconResource(grid ? R.drawable.ic_list : R.drawable.ic_grid);
-    viewButton.setContentDescription(grid ? "Показати списком" : "Показати сіткою");
-    progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+                        : Long.compare(b.opened, a.opened));
+  }
+
+  private static String documentCount(int count) {
+    return count + (count == 1 ? " document" : " documents");
+  }
+
+  private void showSelection() {
+    boolean selecting = !selected.isEmpty();
+    Views.show(selection, selecting);
+    searchBox.setVisibility(selecting ? View.INVISIBLE : View.VISIBLE);
+    selectionCount.setText(getString(R.string.selected_count, selected.size()));
+    back.setEnabled(selecting || !query.isEmpty());
+  }
+
+  private void showAdding() {
+    if (all == null) return;
+    boolean filled = false;
+    for (Document d : all) if (!favorites || d.favorite) filled = true;
+    boolean possible = filled && !favorites;
+    Views.show(addInline, possible && rail);
+    addInline.setEnabled(!busy);
     add.setEnabled(!busy);
-    add.setVisibility(eligible > 0 && !favorites() ? View.VISIBLE : View.GONE);
-    browsing.setVisibility(eligible > 0 ? View.VISIBLE : View.GONE);
-    Set<Long> available = new HashSet<>();
-    for (Document d : all) available.add(d.id);
-    selected.retainAll(available);
-    selectionTools.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
-    selectionCount.setText("Вибрано: " + selected.size());
-    showRecent();
-    adapter.submitList(filtered);
-    layoutGrid();
-    list.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
-    empty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
-    if (filtered.isEmpty()) emptyState(eligible == 0);
+    if (rail) return;
+    if (possible && selected.isEmpty() && query.isEmpty() && !search.hasFocus()) add.show();
+    else if (add.getVisibility() == View.VISIBLE) add.hide();
   }
 
-  private void showRecent() {
-    recent.removeAllViews();
-    if (favorites() || !query.isEmpty() || category != 0 || !selected.isEmpty()) {
-      recent.setVisibility(View.GONE);
-      return;
-    }
-    List<Document> reading = new ArrayList<>();
-    for (Document d : all) if (d.opened > 0) reading.add(d);
-    Collections.sort(reading, (a, b) -> Long.compare(b.opened, a.opened));
-    recent.setVisibility(reading.isEmpty() ? View.GONE : View.VISIBLE);
-    if (reading.isEmpty()) return;
-    Context c = requireContext();
-    recent.addView(Views.label(c, "Продовжити читання", 16, true));
-    HorizontalScrollView scroll = new HorizontalScrollView(c);
-    scroll.setHorizontalScrollBarEnabled(false);
-    LinearLayout row = new LinearLayout(c);
-    for (Document d : reading.subList(0, Math.min(3, reading.size()))) {
-      MaterialButton button = Views.button(c, title(d) + "\n" + readingProgress(d));
-      button.setMaxLines(2);
-      button.setEllipsize(TextUtils.TruncateAt.END);
-      LinearLayout.LayoutParams params =
-          new LinearLayout.LayoutParams(Views.dp(c, 230), Views.dp(c, 68));
-      params.setMargins(0, Views.dp(c, 8), Views.dp(c, 8), Views.dp(c, 12));
-      row.addView(button, params);
-      button.setOnClickListener(v -> open(d));
-    }
-    scroll.addView(row);
-    recent.addView(scroll);
-  }
-
-  private String readingProgress(Document d) {
-    return requireContext()
-        .getSharedPreferences("reading-progress", 0)
-        .getString(d.uri, "Місце читання збережено");
-  }
-
-  private void toggleSelection(long id) {
-    if (!selected.remove(id)) selected.add(id);
-    render();
-    adapter.notifyDataSetChanged();
-  }
-
-  private void emptyState(boolean initial) {
-    Context c = requireContext();
-    empty.removeAllViews();
-    ScrollView scroll = new ScrollView(c);
-    scroll.setFillViewport(true);
-    scroll.setClipToPadding(false);
-    LinearLayout center = new LinearLayout(c);
-    center.setOrientation(LinearLayout.VERTICAL);
-    center.setGravity(Gravity.CENTER);
-    center.setPadding(0, Views.dp(c, 12), 0, Views.dp(c, 32));
-    scroll.addView(center, new ScrollView.LayoutParams(-1, -1));
-    empty.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-    ContentFrame width = new ContentFrame(c, 440);
-    center.addView(width, new LinearLayout.LayoutParams(-1, -2));
-    LinearLayout body = new LinearLayout(c);
-    body.setOrientation(LinearLayout.VERTICAL);
-    body.setGravity(Gravity.CENTER);
-    body.setPadding(Views.dp(c, 20), Views.dp(c, 24), Views.dp(c, 20), Views.dp(c, 24));
-    width.addView(body, new FrameLayout.LayoutParams(-1, -2));
-    ImageView art = new ImageView(c);
-    art.setImageResource(initial ? R.drawable.illustration_books : R.drawable.ic_search);
-    if (!initial)
-      art.setImageTintList(
-          ColorStateList.valueOf(Views.color(c, androidx.appcompat.R.attr.colorPrimary)));
-    art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    body.addView(
-        art,
-        new LinearLayout.LayoutParams(
-            Views.dp(c, initial ? 184 : 56), Views.dp(c, initial ? 144 : 56)));
-    Views.gap(body, 24);
-    TextView title =
-        Views.label(
-            c,
-            initial
-                ? (favorites() ? "Історії, до яких хочеться повертатися" : "Додайте першу книгу")
-                : "Нічого не знайшли",
-            24,
-            true);
-    title.setGravity(Gravity.CENTER);
-    body.addView(title);
-    Views.gap(body, 10);
-    TextView description =
-        Views.secondary(
-            c,
-            initial
-                ? (favorites()
-                    ? "Позначайте документи зірочкою, і вони з’являться тут."
-                    : "Виберіть книгу, документ або папку.\nВаше місце читання завжди буде поруч.")
-                : "Спробуйте іншу назву або змініть фільтр.",
-            15);
-    description.setGravity(Gravity.CENTER);
-    description.setLineSpacing(Views.dp(c, 4), 1);
-    body.addView(description);
-    Views.gap(body, 24);
-    MaterialButton primary =
-        Views.button(
-            c, initial ? (favorites() ? "До бібліотеки" : "Відкрити файл") : "Скинути пошук");
-    primary.setIconResource(initial && !favorites() ? R.drawable.ic_add : R.drawable.ic_arrow);
-    primary.setEnabled(!busy);
-    body.addView(primary, new LinearLayout.LayoutParams(-2, Views.dp(c, 52)));
-    primary.setOnClickListener(
+  private void showEmpty(boolean nothingYet) {
+    ImageView art = emptyView.findViewById(R.id.empty_art);
+    art.setImageResource(nothingYet ? R.drawable.illustration_books : R.drawable.ic_search);
+    art.setImageTintList(
+        nothingYet
+            ? null
+            : android.content.res.ColorStateList.valueOf(
+                Views.color(requireContext(), androidx.appcompat.R.attr.colorPrimary)));
+    ViewGroup.LayoutParams size = art.getLayoutParams();
+    size.width = Views.dp(requireContext(), nothingYet ? 184 : 56);
+    size.height = Views.dp(requireContext(), nothingYet ? 144 : 56);
+    art.setLayoutParams(size);
+    ((TextView) emptyView.findViewById(R.id.empty_title))
+        .setText(
+            !nothingYet
+                ? R.string.empty_search_title
+                : favorites ? R.string.empty_favorites_title : R.string.empty_library_title);
+    ((TextView) emptyView.findViewById(R.id.empty_text))
+        .setText(
+            !nothingYet
+                ? R.string.empty_search_text
+                : favorites ? R.string.empty_favorites_text : R.string.empty_library_text);
+    MaterialButton action = emptyView.findViewById(R.id.empty_action),
+        folders = emptyView.findViewById(R.id.empty_folder);
+    action.setText(
+        !nothingYet
+            ? R.string.empty_search_action
+            : favorites ? R.string.empty_favorites_action : R.string.empty_library_action);
+    action.setIconResource(nothingYet && !favorites ? R.drawable.ic_add : 0);
+    action.setEnabled(!busy);
+    action.setOnClickListener(
         v -> {
-          if (!initial) {
-            category = 0;
-            chips.check(allChip);
+          if (!nothingYet) {
+            filters.check(R.id.filter_all);
             search.setText("");
-            render();
-          } else if (favorites())
+          } else if (favorites)
             ((NavigationBarView) requireActivity().findViewById(R.id.navigation))
                 .setSelectedItemId(R.id.library);
           else files.launch(new String[] {"*/*"});
         });
-    if (initial && !favorites()) {
-      Views.gap(body, 4);
-      MaterialButton secondary = Views.textButton(c, "Додати папку");
-      secondary.setIconResource(R.drawable.ic_folder);
-      secondary.setEnabled(!busy);
-      secondary.setOnClickListener(v -> folder.launch(null));
-      body.addView(secondary, new LinearLayout.LayoutParams(-2, Views.dp(c, 52)));
-    }
+    Views.show(folders, nothingYet && !favorites);
+    folders.setEnabled(!busy);
+    folders.setOnClickListener(v -> folder.launch(null));
   }
 
-  private ImageView icon(Context c, int resource) {
-    ImageView icon = new ImageView(c);
-    icon.setImageResource(resource);
-    icon.setImageTintList(
-        ColorStateList.valueOf(
-            Views.color(c, com.google.android.material.R.attr.colorOnSurfaceVariant)));
-    icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    return icon;
+  private void selectionChanged() {
+    documents.selectionChanged();
+    render(false);
   }
 
-  private void open(Document d) {
-    Intent intent = new Intent(requireContext(), ReaderActivity.class);
-    intent.putExtra("document_id", d.id);
-    startActivity(intent);
+  private void clearSelection() {
+    selected.clear();
+    selectionChanged();
   }
 
-  private Document annotations(Document d) {
-    Document copy = new Document();
-    copy.id = d.id;
-    copy.tags = d.tags;
-    copy.note = d.note;
-    copy.favorite = d.favorite;
-    return copy;
+  @Override
+  public void open(Document d) {
+    closeKeyboard();
+    startActivity(
+        new Intent(requireContext(), ReaderActivity.class).putExtra("document_id", d.id));
   }
 
-  private void documentMenu(View anchor, Document d) {
-    androidx.appcompat.widget.PopupMenu menu =
-        new androidx.appcompat.widget.PopupMenu(requireContext(), anchor);
-    menu.getMenu().add(0, 1, 0, d.favorite ? "Вилучити з обраного" : "Додати до обраного");
-    menu.getMenu().add(0, 2, 1, "Редагувати теги");
-    menu.getMenu().add(0, 3, 2, "Вилучити з бібліотеки");
+  @Override
+  public void select(Document d) {
+    if (!selected.remove(d.id)) selected.add(d.id);
+    selectionChanged();
+  }
+
+  @Override
+  public void menu(View anchor, Document d) {
+    PopupMenu menu = new PopupMenu(requireContext(), anchor);
+    menu.getMenu()
+        .add(0, 1, 0, d.favorite ? R.string.favorite_remove : R.string.favorite_add);
+    menu.getMenu().add(0, 2, 1, R.string.tags_edit);
+    menu.getMenu().add(0, 3, 2, R.string.remove_from_library);
     menu.setOnMenuItemClickListener(
         item -> {
-          Document copy = annotations(d);
-          if (item.getItemId() == 1) {
-            copy.favorite = !copy.favorite;
-            vm.annotate(copy);
-          } else if (item.getItemId() == 2) {
-            EditText input = new EditText(requireContext());
-            input.setText(d.tags);
-            input.setHint("Наприклад: робота, улюблене");
+          if (item.getItemId() == 1) annotate(d, !d.favorite, d.tags);
+          else if (item.getItemId() == 2)
+            Views.prompt(
+                requireContext(),
+                R.string.tags_title,
+                getString(R.string.tags_hint),
+                d.tags,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                1,
+                R.string.save,
+                tags -> annotate(d, d.favorite, tags.trim()));
+          else
             new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Теги документа")
-                .setView(input)
+                .setTitle(R.string.remove_one_title)
+                .setMessage(R.string.remove_one_message)
                 .setPositiveButton(
-                    "Зберегти",
-                    (dialog, n) -> {
-                      copy.tags = input.getText().toString().trim();
-                      vm.annotate(copy);
-                    })
-                .setNegativeButton("Скасувати", null)
-                .show();
-          } else
-            new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Вилучити документ?")
-                .setMessage("Оригінальний файл залишиться на вашому пристрої.")
-                .setPositiveButton("Вилучити", (dialog, n) -> vm.remove(d.id))
-                .setNegativeButton("Скасувати", null)
+                    R.string.remove,
+                    (dialog, which) -> model().remove(Collections.singletonList(d.id)))
+                .setNegativeButton(R.string.cancel, null)
                 .show();
           return true;
         });
     menu.show();
   }
 
-  private String title(Document d) {
-    int suffix = d.format.length() + 1;
-    return d.name.length() > suffix && d.name.toLowerCase(Locale.ROOT).endsWith("." + d.format)
-        ? d.name.substring(0, d.name.length() - suffix)
-        : d.name;
-  }
-
-  private final class DocumentAdapter
-      extends androidx.recyclerview.widget.ListAdapter<Document, Holder> {
-    DocumentAdapter() {
-      super(
-          new DiffUtil.ItemCallback<Document>() {
-            public boolean areItemsTheSame(Document a, Document b) {
-              return a.id == b.id;
-            }
-
-            public boolean areContentsTheSame(Document a, Document b) {
-              return a.name.equals(b.name)
-                  && a.format.equals(b.format)
-                  && a.size == b.size
-                  && a.favorite == b.favorite
-                  && a.opened == b.opened
-                  && a.position == b.position
-                  && a.tags.equals(b.tags)
-                  && a.note.equals(b.note);
-            }
-          });
-    }
-
-    public long getItemId(int position) {
-      return getItem(position).id;
-    }
-
-    public int getItemViewType(int position) {
-      return grid ? 1 : 0;
-    }
-
-    public Holder onCreateViewHolder(ViewGroup parent, int type) {
-      Context c = parent.getContext();
-      MaterialCardView card = Views.card(c);
-      card.setClickable(true);
-      card.setFocusable(true);
-      RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(-1, -2);
-      params.setMargins(Views.dp(c, 4), Views.dp(c, 6), Views.dp(c, 4), Views.dp(c, 6));
-      card.setLayoutParams(params);
-      LinearLayout body = new LinearLayout(c);
-      body.setOrientation(type == 1 ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-      body.setGravity(Gravity.CENTER_VERTICAL);
-      body.setPadding(Views.dp(c, 12), Views.dp(c, 12), Views.dp(c, 12), Views.dp(c, 12));
-      card.addView(body);
-      FrameLayout cover = new FrameLayout(c);
-      cover.setBackground(
-          Views.rounded(
-              c, Views.color(c, com.google.android.material.R.attr.colorSurfaceContainerHigh), 12));
-      cover.setClipToOutline(true);
-      body.addView(
-          cover,
-          new LinearLayout.LayoutParams(
-              type == 1 ? -1 : Views.dp(c, 64), Views.dp(c, type == 1 ? 152 : 84)));
-      LinearLayout words = new LinearLayout(c);
-      words.setOrientation(LinearLayout.VERTICAL);
-      LinearLayout.LayoutParams wordParams =
-          new LinearLayout.LayoutParams(type == 1 ? -1 : 0, -2, type == 1 ? 0 : 1);
-      if (type == 1) wordParams.topMargin = Views.dp(c, 12);
-      else wordParams.leftMargin = Views.dp(c, 16);
-      body.addView(words, wordParams);
-      TextView name = Views.label(c, "", 16, true);
-      name.setMaxLines(2);
-      if (type == 1) name.setMinLines(2);
-      name.setEllipsize(TextUtils.TruncateAt.END);
-      words.addView(name);
-      Views.gap(words, 6);
-      TextView meta = Views.secondary(c, "", 12);
-      meta.setMaxLines(1);
-      meta.setEllipsize(TextUtils.TruncateAt.END);
-      words.addView(meta);
-      TextView reading = Views.label(c, "", 12, false);
-      reading.setTextColor(Views.color(c, androidx.appcompat.R.attr.colorPrimary));
-      Views.gap(words, 6);
-      words.addView(reading);
-      MaterialButton more = Views.iconButton(c, R.drawable.ic_more, "Дії з документом");
-      if (type == 1) {
-        FrameLayout.LayoutParams moreParams =
-            new FrameLayout.LayoutParams(
-                Views.dp(c, 48), Views.dp(c, 48), Gravity.TOP | Gravity.END);
-        moreParams.setMargins(0, Views.dp(c, 4), Views.dp(c, 4), 0);
-        more.setBackgroundTintList(
-            ColorStateList.valueOf(
-                Views.color(c, com.google.android.material.R.attr.colorSurfaceContainerLow)));
-        more.setCornerRadius(Views.dp(c, 24));
-        cover.addView(more, moreParams);
-      } else body.addView(more, new LinearLayout.LayoutParams(Views.dp(c, 48), Views.dp(c, 48)));
-      return new Holder(card, cover, name, meta, reading, more, type == 1);
-    }
-
-    public void onBindViewHolder(Holder holder, int position) {
-      Document d = getItem(position);
-      Context c = holder.itemView.getContext();
-      for (int n = holder.cover.getChildCount() - 1; n >= 0; n--)
-        if (holder.cover.getChildAt(n) != holder.more) holder.cover.removeViewAt(n);
-      View art;
-      java.io.File coverFile = CoverCache.file(c, d.id);
-      if (coverFile.exists()) {
-        ImageView image = new ImageView(c);
-        image.setImageURI(Uri.fromFile(coverFile));
-        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        art = image;
-      } else art = new DocumentCoverView(c, d);
-      holder.cover.addView(art, 0, new FrameLayout.LayoutParams(-1, -1));
-      holder.title.setText(title(d) + (d.favorite ? "  ★" : ""));
-      holder.meta.setText(
-          d.format.toUpperCase(Locale.ROOT)
-              + " · "
-              + android.text.format.Formatter.formatFileSize(c, d.size));
-      holder.reading.setText(
-          selected.contains(d.id)
-              ? "✓ Вибрано"
-              : d.opened > 0 ? readingProgress(d) : "Відкрити документ");
-      ((MaterialCardView) holder.itemView)
-          .setStrokeWidth(Views.dp(c, selected.contains(d.id) ? 3 : 1));
-      ((MaterialCardView) holder.itemView)
-          .setStrokeColor(
-              Views.color(
-                  c,
-                  selected.contains(d.id)
-                      ? androidx.appcompat.R.attr.colorPrimary
-                      : com.google.android.material.R.attr.colorOutlineVariant));
-      holder.itemView.setContentDescription(d.name + (d.favorite ? ", обране" : ""));
-      holder.itemView.setOnClickListener(
-          v -> {
-            if (selected.isEmpty()) open(d);
-            else toggleSelection(d.id);
-          });
-      holder.itemView.setOnLongClickListener(
-          v -> {
-            toggleSelection(d.id);
-            return true;
-          });
-      holder.more.setOnClickListener(v -> documentMenu(v, d));
-    }
-  }
-
-  private static final class Holder extends RecyclerView.ViewHolder {
-    final FrameLayout cover;
-    final TextView title, meta, reading;
-    final MaterialButton more;
-    final boolean grid;
-
-    Holder(
-        View v,
-        FrameLayout cover,
-        TextView title,
-        TextView meta,
-        TextView reading,
-        MaterialButton more,
-        boolean grid) {
-      super(v);
-      this.cover = cover;
-      this.title = title;
-      this.meta = meta;
-      this.reading = reading;
-      this.more = more;
-      this.grid = grid;
-    }
+  /** The list on screen keeps its own objects, so changes go through a copy. */
+  private void annotate(Document d, boolean favorite, String tags) {
+    Document changed = new Document();
+    changed.id = d.id;
+    changed.note = d.note;
+    changed.favorite = favorite;
+    changed.tags = tags;
+    model().annotate(changed);
   }
 }

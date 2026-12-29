@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/reader_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/reader_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Filled in code from reader_bars.xml, with a theme that matches the chosen paper. -->
+    <FrameLayout
+        android:id="@+id/reader_bars"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

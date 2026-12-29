@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:text="@string/appearance_title"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Empty"
+                android:textSize="22sp" />
+
+            <LinearLayout
+                android:id="@+id/samples"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/dark_pages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="56dp"
+                android:text="@string/appearance_dark_pages"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Section" />
+
+            <TextView
+                android:id="@+id/appearance_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Body" />
+
+            <LinearLayout
+                android:id="@+id/text_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/appearance_size"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Body" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/smaller"
+                        style="@style/Widget.Chytalnia.IconButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/appearance_smaller"
+                        app:icon="@drawable/ic_text_smaller" />
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/size"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/appearance_size"
+                        android:stepSize="1"
+                        android:valueFrom="12"
+                        android:valueTo="36"
+                        app:thumbHeight="24dp"
+                        app:tickVisible="false"
+                        app:trackHeight="6dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/larger"
+                        style="@style/Widget.Chytalnia.IconButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/appearance_larger"
+                        app:icon="@drawable/ic_text_size" />
+                </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/appearance_font"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Body" />
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/fonts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="8dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/font_document"
+                    style="@style/Widget.Chytalnia.Chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/font_document" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/font_sans"
+                    style="@style/Widget.Chytalnia.Chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/font_sans" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/font_serif"
+                    style="@style/Widget.Chytalnia.Chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/font_serif" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/font_mono"
+                    style="@style/Widget.Chytalnia.Chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/font_mono" />
+                </com.google.android.material.chip.ChipGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/appearance_spacing"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Body" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/spacing"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/spacing_tight"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/spacing_tight" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/spacing_normal"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/spacing_normal" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/spacing_loose"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/spacing_loose" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/appearance_align"
+                android:textAppearance="@style/TextAppearance.Chytalnia.Body" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/align"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/align_left"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/align_left" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/align_justify"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/align_justify" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

@@ -22,7 +22,7 @@ const fixtures = path.join(root, 'app/src/androidTest/assets/office');
     const url = new URL(route.request().url());
     if(url.hostname!=='reader.invalid') return route.abort();
     const p = decodeURIComponent(url.pathname);
-    if(p==='/office/config.json') return route.fulfill({contentType:'application/json',body:JSON.stringify({format,dark:false,background:'#fffbfe',viewState:null})});
+    if(p==='/office/config.json') return route.fulfill({contentType:'application/json',body:JSON.stringify({format,dark:false,background:'#F6F8F4',foreground:'#1C2C23',accent:'#22694F',surface:'#EDF2EC',desk:'#E6EDE4',line:'#D6DDD5',top:0,bottom:0,cutout:0,viewState:null})});
     if(p==='/office/document') return route.fulfill({contentType:'application/octet-stream',body:fs.readFileSync(inputFile)});
     const file = path.resolve(assets, '.'+p);
     if(!file.startsWith(assets+path.sep) || !fs.existsSync(file)) return route.fulfill({status:404,body:''});
@@ -88,11 +88,15 @@ const fixtures = path.join(root, 'app/src/androidTest/assets/office');
     assert.equal(await page.evaluate(()=>window.officeReadingInfo.position),1);
     await page.locator('#reader-mode').click();
    }
-   if(!['xls','xlsx'].includes(format)) await page.locator('#reader-fit-page').click();
-   await page.locator('#reader-hide-tools').click();
-   assert.equal(await page.locator('#reader-navigation').isVisible(),false);
-   await page.locator('#reader-show-tools').click();
-   assert.equal(await page.locator('#reader-navigation').isVisible(),true);
+   if(format==='rtf') assert.equal(await page.locator('#reader-navigation').isVisible(),false,'a text without pages needs no controls');
+   else {
+    if(!['xls','xlsx'].includes(format)) await page.locator('#reader-fit-page').click();
+    // The controls slide away, so their state is awaited.
+    await page.locator('#reader-hide-tools').click();
+    await page.locator('#reader-navigation').waitFor({state:'hidden'});
+    await page.locator('#reader-show-tools').click();
+    await page.locator('#reader-navigation').waitFor({state:'visible'});
+   }
    const shots = real ? path.dirname(inputFile) : path.join(root,'docs/screenshots');fs.mkdirSync(shots,{recursive:true});
    await page.screenshot({path:path.join(shots,'office-'+format+'.png')});
    await context.close();

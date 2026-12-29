@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/reader_search" android:icon="@drawable/ic_search" android:title="@string/reader_search" app:iconTint="?attr/colorOnSurfaceVariant" app:showAsAction="always" />
+    <item android:id="@+id/reader_appearance" android:icon="@drawable/ic_text_size" android:title="@string/reader_appearance" app:iconTint="?attr/colorOnSurfaceVariant" app:showAsAction="always" />
+    <item android:id="@+id/reader_bookmark" android:icon="@drawable/ic_bookmark" android:title="@string/reader_bookmark_add" app:iconTint="?attr/colorOnSurfaceVariant" app:showAsAction="ifRoom" />
+    <item android:id="@+id/reader_bookmarks" android:title="@string/reader_bookmarks" />
+    <item android:id="@+id/reader_thumbnails" android:title="@string/reader_thumbnails" />
+    <item android:id="@+id/reader_fit" android:title="@string/reader_fit_width" />
+    <item android:id="@+id/reader_as_pages" android:title="@string/reader_as_pages" />
+    <item android:id="@+id/reader_notes" android:title="@string/reader_notes" />
+    <item android:id="@+id/reader_favorite" android:title="@string/favorite_add" />
+    <item android:id="@+id/reader_fullscreen" android:title="@string/reader_fullscreen" />
+</menu>

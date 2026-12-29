@@ -83,7 +83,7 @@ public class RealLibraryOfficeTest {
             ready = true;
             break;
           }
-          if (diagnostic.get().contains("Документ недоступний")) break;
+          if (diagnostic.get().contains("Document unavailable")) break;
           Thread.sleep(500);
         }
         assertTrue(

@@ -2,7 +2,7 @@
 
 | Компонент | Використання | Ліцензія / джерело |
 | --- | --- | --- |
-| AndroidX AppCompat, Activity, RecyclerView, Lifecycle, Room, Core | Android UI, MVVM, persistence, URI handling | Apache-2.0, [AndroidX](https://developer.android.com/jetpack/androidx) |
+| AndroidX AppCompat, Activity, RecyclerView, ViewPager2, Lifecycle, Room, Core | Android UI, MVVM, persistence, URI handling | Apache-2.0, [AndroidX](https://developer.android.com/jetpack/androidx) |
 | Material Components for Android | Material 3, Dynamic Colors, dialogs, cards, navigation | Apache-2.0, [репозиторій](https://github.com/material-components/material-components-android) |
 | SnakeYAML 2.4 | YAML SafeConstructor, обмеження aliases/depth | Apache-2.0, [джерело](https://bitbucket.org/snakeyaml/snakeyaml) |
 | Android PdfRenderer/WebView/XML/ZIP/JSON | Platform rendering та парсинг | Компоненти Android platform |

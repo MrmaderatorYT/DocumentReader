@@ -37,13 +37,13 @@ public class LibraryUxTest {
       ids.add(repository.add(uri));
     }
     try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
-      onView(withHint("Пошук у бібліотеці")).perform(replaceText("UX_TEST"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard());
+      onView(withHint("Search the library")).perform(replaceText("UX_TEST"), androidx.test.espresso.action.ViewActions.closeSoftKeyboard());
       Thread.sleep(400);
       onView(withContentDescription("UX_TEST_0.txt")).perform(longClick());
-      onView(withText("Вибрано: 1")).check(matches(isDisplayed()));
-      onView(org.hamcrest.Matchers.allOf(withText("Усі"),isAssignableFrom(com.google.android.material.button.MaterialButton.class))).perform(click());
-      onView(withText("Вибрано: 3")).check(matches(isDisplayed()));
-      onView(withText("Вилучити")).perform(click());
+      onView(withText("Selected: 1")).check(matches(isDisplayed()));
+      onView(org.hamcrest.Matchers.allOf(withText("All"),isAssignableFrom(com.google.android.material.button.MaterialButton.class))).perform(click());
+      onView(withText("Selected: 3")).check(matches(isDisplayed()));
+      onView(withText("Remove")).perform(click());
       onView(withId(android.R.id.button1)).perform(click());
       for (int attempt = 0; attempt < 20; attempt++) {
         if (repository.find(ids.get(0)) == null) break;

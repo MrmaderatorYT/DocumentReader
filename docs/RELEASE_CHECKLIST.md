@@ -6,7 +6,7 @@
 2. Для Adobe DRM/ACSM отримати ліцензований SDK, інтегрувати авторизацію/fulfillment і протестувати легальні захищені fixtures. Попередження наразі реалізоване.
 3. Для повної матриці Office/DJVU/CHM/CBR/MOBI обрати підтримувані двигуни з відповідними Android API і ліцензіями. Apache POI парсить Office, але сам не гарантує точний рендеринг; підключення залежності не вирішує пагінацію і верстку.
 4. Підготувати справжні контекстні highlights/annotation anchors, пошук у всій книзі/PDF, зміст і доступність читання. Наявні нотатки прив’язані до документа, закладки — до сторінки/розділу. Curl і shared-element переходи не реалізовані.
-5. Перевірити Android 6, 12 і актуальну версію; поворот, process death, планшет, split screen, TalkBack, великий шрифт, довгі назви, відкликані URI grants, cloud provider, пошкоджені й великі файли. Інструментальні тести одного пристрою не заміняють цю матрицю.
+5. Перевірити Android 6, 12 і актуальну версію; поворот, process death, планшет, split screen, TalkBack, великий шрифт, довгі назви, відкликані URI grants, cloud provider, пошкоджені й великі файли. Інструментальні тести одного пристрою не заміняють цю матрицю. Окремо відкрити кожен формат у релізній збірці: інструментальні тести працюють із debug, а R8 може зламати те, що в debug справне (так було з YAML).
 6. Змінити `applicationId` за потреби до першої публікації; підвищувати `versionCode` для наступних релізів.
 7. Створити власний upload key, підписати AAB і ввімкнути Play App Signing. Ключ/паролі зберігати поза репозиторієм. Збірка без env signing inputs лишається непідписаною.
 8. Опублікувати політику конфіденційності з реальними контактами; заповнити Data safety, віковий рейтинг, декларації реклами/доступу. Поточна версія не використовує INTERNET/analytics/ads, локально зберігає URI, метадані та нотатки.
@@ -14,10 +14,12 @@
 10. Завантажити підписаний AAB у internal testing, переглянути pre-launch report, виконати потрібне для вашого типу облікового запису тестування та тільки після цього production rollout.
 
 Джерела:
-- [Target API requirements](https://developer.android.com/google/play/requirements/target-sdk). На 29.09.2026 офіційна сторінка вимагає API 36+ для звичайних нових Android-застосунків/оновлень; проєкт має target 37.
+- [Target API requirements](https://developer.android.com/google/play/requirements/target-sdk). На 29.09.2026 офіційна сторінка вимагає API 36+ для звичайних нових Android-застосунків/оновлень; проєкт має target 36 і compileSdk 37.
 - [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files).
 - [Play App Signing](https://developer.android.com/studio/publish/app-signing).
 
 11. Власний код тепер GPL-3.0-only. Для розповсюдження APK/AAB підготувати відповідний вихідний код версії та матеріали відтворення; включити GPL і всі сторонні LICENSE/NOTICE. Закритий PPT runtime не включений.
+
+12. Відновити `liblo-native-code.so` для всіх ABI через `tools/vendor_libreoffice.py`: у репозиторії цих файлів немає, і без них реліз не відкриє DOC/XLS/PPT.
 
 Оновлення 1.1: відкритий LibreOfficeKit інтегровано для PPT/DOC та конвертації XLS; усі 64-bit ELF LOAD segments перевірено на вирівнювання 16 КБ. Сумісність реального 16-КБ пристрою та Android 6 ще потребує перевірки. Source archive LibreOffice і build recipe додано окремо. Розмір пакета збільшився; перевірити фактичні delivery sizes для кожного ABI у Play Console.

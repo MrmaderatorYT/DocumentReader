@@ -35,22 +35,23 @@ public final class RendererFactory {
       case "html":
       case "htm":
         return new HtmlRenderer() {
+          @Override
           public void open(android.content.Context c, android.net.Uri u) throws Exception {
             pages.add(SafeFiles.text(c, u));
             paths.add("document.html");
           }
         };
       case "acsm":
-        throw new IOException(
-            "ACSM — квитанція для отримання захищеної книги, а не книга. Активація потребує Adobe"
-                + " ID та ліцензованого Adobe Content Server / Reader SDK. Відкрийте файл у"
-                + " сумісному авторизованому застосунку.");
+        throw new ReaderException(
+            "An ACSM file is a receipt for a protected book, not the book itself. It needs an Adobe"
+                + " ID and the licensed Adobe Content Server / Reader SDK. Open the file in"
+                + " a compatible authorized app.");
       default:
-        throw new IOException(
-            "Формат "
+        throw new ReaderException(
+            "The "
                 + f.toUpperCase(java.util.Locale.ROOT)
-                + " потребує додаткового двигуна. Ця версія не відтворює цей формат. Перетворіть"
-                + " документ на PDF або EPUB без DRM.");
+                + " format needs an extra engine, which this version does not have. Convert"
+                + " the document to PDF or to EPUB without DRM.");
     }
   }
 }

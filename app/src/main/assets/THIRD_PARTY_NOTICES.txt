@@ -1,6 +1,6 @@
 Читальня використовує відкриті бібліотеки:
 
-AndroidX (Activity, AppCompat, Core, RecyclerView, Lifecycle, Room)
+AndroidX (Activity, AppCompat, Core, RecyclerView, ViewPager2, Lifecycle, Room)
 Android Open Source Project / Google — Apache License 2.0
 https://developer.android.com/jetpack/androidx
 

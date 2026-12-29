@@ -16,6 +16,12 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
     this.format = format;
   }
 
+  @Override
+  protected boolean wide() {
+    return format.equals("csv");
+  }
+
+  @Override
   public void open(Context c, Uri uri) throws Exception {
     String text = SafeFiles.text(c, uri);
     String html;
@@ -23,15 +29,15 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
       validateJsonDepth(text);
       JSONTokener tokener = new JSONTokener(text);
       Object obj = tokener.nextValue();
-      if (tokener.nextClean() != 0) throw new JSONException("Зайві дані після JSON.");
+      if (tokener.nextClean() != 0) throw new ReaderException("There is extra data after the JSON.");
       String pretty =
           obj instanceof JSONObject
               ? ((JSONObject) obj).toString(2)
               : obj instanceof JSONArray ? ((JSONArray) obj).toString(2) : String.valueOf(obj);
       html =
-          "<h2>Структура JSON</h2>"
+          "<h2>JSON structure</h2>"
               + tree(obj, 0)
-              + "<h2>Вміст</h2><pre>"
+              + "<h2>Contents</h2><pre>"
               + highlight(pretty)
               + "</pre>";
     } else if (format.equals("yaml") || format.equals("yml")) {
@@ -44,9 +50,9 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
           new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.constructor.SafeConstructor(options))
               .load(text);
       html =
-          "<h2>Структура YAML</h2>"
+          "<h2>YAML structure</h2>"
               + yamlTree(obj, 0)
-              + "<h2>Вміст</h2><pre>"
+              + "<h2>Contents</h2><pre>"
               + highlight(text)
               + "</pre>";
     } else if (format.equals("csv")) html = csv(text);
@@ -56,7 +62,7 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
   }
 
   private String tree(Object obj, int depth) throws JSONException {
-    if (depth > 32 || ++treeNodes > 10000) return "<p>Дерево обмежено 10000 вузлами</p>";
+    if (depth > 32 || ++treeNodes > 10000) return "<p>The tree is limited to 10000 nodes</p>";
     if (obj instanceof JSONObject) {
       StringBuilder out = new StringBuilder("<ul>");
       JSONObject j = (JSONObject) obj;
@@ -84,7 +90,7 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
   private String yamlTree(Object obj, int depth) {
     if (depth > 32 || ++treeNodes > 10000) return "…";
     if ((obj instanceof Map || obj instanceof List) && !ancestors.add(obj))
-      return "[циклічне посилання]";
+      return "[circular reference]";
     if (obj instanceof Map) {
       StringBuilder b = new StringBuilder("<ul>");
       for (Object key : ((Map<?, ?>) obj).keySet())
@@ -106,7 +112,7 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
     return SafeFiles.escape(String.valueOf(obj));
   }
 
-  private void validateJsonDepth(String text) throws JSONException {
+  private void validateJsonDepth(String text) throws ReaderException {
     int depth = 0;
     boolean quoted = false, escaped = false;
     for (int i = 0; i < text.length(); i++) {
@@ -117,7 +123,7 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
         else if (ch == '"') quoted = false;
       } else if (ch == '"') quoted = true;
       else if (ch == '[' || ch == '{') {
-        if (++depth > 32) throw new JSONException("JSON перевищує 32 рівні вкладеності.");
+        if (++depth > 32) throw new ReaderException("The JSON has more than 32 levels.");
       } else if (ch == ']' || ch == '}') depth--;
     }
   }
@@ -157,7 +163,7 @@ public final class CodeViewerRendererImpl extends HtmlRenderer {
         cell.setLength(0);
         if (ch == '\n') out.append("</tr><tr>");
         if (++cells > 100000)
-          return out.append("</tr></table><p>Показано перші 100000 клітинок.</p>").toString();
+          return out.append("</tr></table><p>The first 100000 cells are shown.</p>").toString();
       } else if (ch != '\r') cell.append(ch);
     }
     return out.append("<td>")

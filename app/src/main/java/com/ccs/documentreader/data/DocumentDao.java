@@ -9,6 +9,10 @@ public interface DocumentDao {
   @Insert(onConflict = OnConflictStrategy.IGNORE)
   long insert(DocumentEntity d);
 
+  /** One transaction for a whole folder. Rows already in the library come back as -1. */
+  @Insert(onConflict = OnConflictStrategy.IGNORE)
+  List<Long> insertAll(List<DocumentEntity> documents);
+
   @Query("SELECT * FROM documents ORDER BY opened DESC, added DESC")
   List<DocumentEntity> all();
 
@@ -26,4 +30,7 @@ public interface DocumentDao {
 
   @Query("DELETE FROM documents WHERE id=:id")
   void remove(long id);
+
+  @Query("DELETE FROM documents WHERE id IN (:ids)")
+  void removeAll(List<Long> ids);
 }

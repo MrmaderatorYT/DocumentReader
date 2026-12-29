@@ -1,35 +1,38 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<html lang="uk">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="stylesheet" href="reader.css">
-  <title>Читальня</title>
+  <title>Document Reader</title>
 </head>
 <body>
-  <div id="status" role="status">Відкриваємо документ…</div>
-  <div id="viewer" aria-label="Вміст документа"></div>
+  <div id="status" role="status">Opening the document…</div>
+  <div id="viewer" aria-label="Document contents"></div>
   <script src="vendor/flyfish-file-viewer-web-full.iife.js"></script>
   <script src="vendor/rtf/WMFJS.bundle.min.js"></script>
   <script src="vendor/rtf/EMFJS.bundle.min.js"></script>
   <script src="vendor/rtf/RTFJS.bundle.min.js"></script>
-  <script src="messages.uk.js"></script>
-  <nav id="reader-navigation" aria-label="Керування документом">
-    <button id="reader-previous" aria-label="Попередня сторінка">‹</button>
-    <button id="reader-position" aria-label="Перейти до сторінки">Документ</button>
-    <button id="reader-next" aria-label="Наступна сторінка">›</button>
-    <button id="reader-fit-width">За шириною</button>
-    <button id="reader-fit-page">Ціла сторінка</button>
-    <button id="reader-mode">По слайдах</button>
-    <button id="reader-thumbnails-toggle">Слайди</button>
-    <select id="reader-sheet" aria-label="Вибрати аркуш"></select>
-    <button id="reader-hide-tools" aria-label="Сховати панелі">Сховати</button>
+  <script src="messages.js"></script>
+  <nav id="reader-navigation" aria-label="Document controls" hidden>
+    <button id="reader-previous" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button id="reader-position" aria-label="Go to page">–</button>
+    <button id="reader-next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <select id="reader-sheet" aria-label="Choose a sheet"></select>
+    <button id="reader-zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="reader-zoom" aria-label="Normal zoom">100 %</button>
+    <button id="reader-zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="reader-fit-width">Fit width</button>
+    <button id="reader-fit-page">Whole page</button>
+    <button id="reader-thumbnails-toggle">Slides</button>
+    <button id="reader-mode">One by one</button>
+    <button id="reader-hide-tools" aria-label="Hide the bars">Hide</button>
   </nav>
-  <button id="reader-show-tools" hidden aria-label="Показати панелі">Керування</button>
-  <aside id="reader-thumbnails" hidden aria-label="Мініатюри слайдів"></aside>
-  <div id="reader-jump-panel" hidden><form id="reader-jump-form"><label for="reader-jump">Номер сторінки</label><input id="reader-jump" type="number" min="1" required><button type="submit">Перейти</button></form></div>
+  <button id="reader-show-tools" hidden aria-label="Show the bars"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <aside id="reader-thumbnails" hidden aria-label="Slide thumbnails"></aside>
+  <div id="reader-jump-panel" hidden><form id="reader-jump-form"><label for="reader-jump">Page number</label><input id="reader-jump" type="number" min="1" required><button type="submit">Go</button></form></div>
   <script src="office-ui.js"></script>
   <script src="reader.js"></script>
 </body>

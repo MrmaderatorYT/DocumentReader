@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <!-- The stubs are filled when their parts are needed: the window opens faster without them. -->
+    <ViewStub
+        android:id="@+id/reader_loading_stub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout="@layout/reader_loading" />
+
+    <ViewStub
+        android:id="@+id/reader_error_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout="@layout/reader_error" />
+
+    <LinearLayout
+        android:id="@+id/reader_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        tools:ignore="KeyboardInaccessibleWidget">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/reader_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                app:menu="@menu/reader"
+                app:navigationContentDescription="@string/reader_back"
+                app:navigationIcon="@drawable/ic_back"
+                app:navigationIconTint="?attr/colorOnSurface"
+                app:subtitleTextAppearance="@style/TextAppearance.Chytalnia.ReaderSubtitle"
+                app:title="@string/reader_opening"
+                app:titleTextAppearance="@style/TextAppearance.Chytalnia.ReaderTitle" />
+
+            <ViewStub
+                android:id="@+id/reader_finder_stub"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout="@layout/reader_finder" />
+        </FrameLayout>
+
+        <View
+            android:id="@+id/reader_top_line"
+            android:layout_width="match_parent"
+            android:layout_height="1dp" />
+    </LinearLayout>
+
+    <ViewStub
+        android:id="@+id/reader_bottom_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout="@layout/reader_bottom" />
+</merge>

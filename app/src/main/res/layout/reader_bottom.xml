@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/reader_bottom"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="false"
+    android:orientation="vertical"
+    android:visibility="gone"
+    tools:ignore="KeyboardInaccessibleWidget">
+
+    <View
+        android:id="@+id/reader_bottom_line"
+        android:layout_width="match_parent"
+        android:layout_height="1dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/reader_bottom_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reader_previous"
+            style="@style/Widget.Chytalnia.IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/reader_previous"
+            app:icon="@drawable/ic_previous" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/reader_slider"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/reader_position_slider"
+            app:thumbHeight="24dp"
+            app:tickVisible="false"
+            app:trackHeight="6dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reader_position"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:minWidth="72dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reader_next"
+            style="@style/Widget.Chytalnia.IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/reader_next"
+            app:icon="@drawable/ic_next" />
+    </LinearLayout>
+</LinearLayout>

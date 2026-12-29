@@ -1,4 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-<style name="TextAppearance.Chytalnia.Brand" parent="TextAppearance.Material3.TitleLarge"><item name="android:fontFamily">sans-serif-medium</item><item name="android:textSize">20sp</item><item name="android:letterSpacing">0.01</item></style>
-<style name="TextAppearance.Chytalnia.ReaderTitle" parent="TextAppearance.Material3.TitleMedium"><item name="android:textSize">16sp</item></style>
+    <!-- Serif is reserved for headings: it gives the reading room its voice, lists stay in sans. -->
+    <style name="TextAppearance.Chytalnia.Screen" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">serif</item>
+        <item name="fontFamily">serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.Empty" parent="TextAppearance.Chytalnia.Screen">
+        <item name="android:textSize">24sp</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.Section" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.Item" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.Meta" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.ReaderTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="TextAppearance.Chytalnia.ReaderSubtitle" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.Chytalnia.IconButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="Widget.Chytalnia.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="checkedIconVisible">false</item>
+        <item name="chipBackgroundColor">@color/chip_background</item>
+        <item name="chipSurfaceColor">@android:color/transparent</item>
+    </style>
+    <style name="Widget.Chytalnia.SettingsCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardCornerRadius">20dp</item>
+    </style>
+    <style name="Widget.Chytalnia.SettingsRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textAppearance">@style/TextAppearance.Chytalnia.Section</item>
+        <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
+    </style>
 </resources>

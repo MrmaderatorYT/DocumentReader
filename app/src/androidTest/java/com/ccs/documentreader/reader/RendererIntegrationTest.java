@@ -159,7 +159,7 @@ public class RendererIntegrationTest {
       SafeFiles.zip(context, zip("unsafe.cbz", Collections.singletonMap("../escape.txt", "bad")));
       fail();
     } catch (IOException expected) {
-      assertTrue(expected.getMessage().contains("Небезпечний"));
+      assertTrue(expected.getMessage().contains("Unsafe"));
     }
   }
 

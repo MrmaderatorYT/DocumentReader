@@ -60,7 +60,7 @@ final class ConvertedSpreadsheet {
           while ((n = in.read(buffer)) != -1) {
             total += n;
             if (total > SafeFiles.MAX)
-              throw new IOException("Перетворена таблиця перевищує ліміт пам’яті.");
+              throw new ReaderException("The converted spreadsheet is over the memory limit.");
             out.write(buffer, 0, n);
           }
         }

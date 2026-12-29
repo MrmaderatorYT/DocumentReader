@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.ccs.documentreader.reader;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.view.View;
 import android.webkit.*;
+import androidx.core.graphics.ColorUtils;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -24,18 +26,30 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
   private boolean ready;
   private volatile PdfRendererImpl fixed;
   private File converted;
-  private int viewGeneration;
-  private boolean requiresPageLayout;
+  private int viewGeneration, cutout;
+  private boolean requiresPageLayout, bare;
 
   public interface FailureListener {
     void failed(String message);
   }
 
+  public interface PanelListener {
+    /** Page previews or the field for a page number lie over the document, or no longer do. */
+    void changed(boolean open);
+  }
+
   private FailureListener failureListener;
-  private Runnable chromeHidden, chromeShown, onReady;
+  private PanelListener panelListener;
+  private Runnable chromeHidden, chromeShown, onReady, onMove;
+  private WebView.FindListener found;
 
   public void setReadyListener(Runnable listener) {
     onReady = listener;
+  }
+
+  /** Called when the visible place of the document has changed. */
+  public void setMoveListener(Runnable listener) {
+    onMove = listener;
   }
 
   public void setChromeCallbacks(Runnable hidden, Runnable shown) {
@@ -45,6 +59,30 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
 
   public void setFailureListener(FailureListener listener) {
     failureListener = listener;
+  }
+
+  public void setPanelListener(PanelListener listener) {
+    panelListener = listener;
+  }
+
+  public void closePanels() {
+    if (web != null && ready) web.evaluateJavascript("window.officeClosePanels()", null);
+  }
+
+  /** The height of the bars, and of the camera cutout for the time when there are no bars. */
+  public void setMargins(int top, int bottom, int cutout) {
+    setMargins(top, bottom);
+    this.cutout = cutout;
+    if (web != null && ready)
+      web.evaluateJavascript(
+          "window.officeSetMargins(" + top + "," + bottom + "," + cutout + ")", null);
+  }
+
+  /** The viewer's own controls come and go together with the bars of the screen. */
+  public void showControls(boolean visible) {
+    bare = !visible;
+    if (web != null && ready)
+      web.evaluateJavascript("window.officeShowControls(" + visible + ")", null);
   }
 
   public OfficeDocumentRendererImpl(String format) {
@@ -60,13 +98,13 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
     try {
       try (InputStream input = context.getContentResolver().openInputStream(uri);
           OutputStream output = new FileOutputStream(local)) {
-        if (input == null) throw new IOException("Немає доступу до файла.");
+        if (input == null) throw new ReaderException("There is no access to the file.");
         byte[] buffer = new byte[8192];
         long total = 0;
         int n;
         while ((n = input.read(buffer)) != -1) {
           total += n;
-          if (total > INPUT_LIMIT) throw new IOException("Office-файл перевищує ліміт 256 МБ.");
+          if (total > INPUT_LIMIT) throw new ReaderException("The Office file is over the 256 MB limit.");
           output.write(buffer, 0, n);
         }
       }
@@ -77,7 +115,8 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
             ConvertedSpreadsheet.prepare(LibreOfficeConverter.convert(context, local, "xlsx"));
         format = "xlsx";
       }
-      if ("ppt".equals(format) || "doc".equals(format) || requiresPageLayout) {
+      boolean onlyPages = "ppt".equals(format) || "doc".equals(format);
+      if (onlyPages || requiresPageLayout && LibreOfficeConverter.isAvailable(context)) {
         File rendered = null;
         PdfRendererImpl initialized = new PdfRendererImpl();
         try {
@@ -89,8 +128,7 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
         } catch (Exception nativeError) {
           initialized.close();
           if (rendered != null) rendered.delete();
-          if ("ppt".equals(format) || "doc".equals(format)) throw nativeError;
-          requiresPageLayout = false;
+          if (onlyPages) throw nativeError;
         }
       }
     } catch (Exception error) {
@@ -102,7 +140,7 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
   private String detectFormat() throws IOException {
     byte[] header = new byte[8];
     try (InputStream in = new FileInputStream(local)) {
-      if (in.read(header) < 5) throw new IOException("Office-файл порожній або пошкоджений.");
+      if (in.read(header) < 5) throw new ReaderException("The Office file is empty or damaged.");
     }
     if (header[0] == 'P' && header[1] == 'K') {
       String detected = null;
@@ -112,10 +150,10 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
       try (ZipInputStream zip = new ZipInputStream(new FileInputStream(local))) {
         ZipEntry entry;
         while ((entry = zip.getNextEntry()) != null) {
-          if (++count > 4000) throw new IOException("Забагато частин у документі.");
+          if (++count > 4000) throw new ReaderException("The document has too many parts.");
           String path = entry.getName().replace('\\', '/');
           if (path.startsWith("/") || Arrays.asList(path.split("/")).contains(".."))
-            throw new IOException("Небезпечний шлях у документі.");
+            throw new ReaderException("Unsafe path in the document.");
           if (path.toLowerCase(Locale.ROOT).matches(".*\\.(wmf|emf)")
               || path.startsWith("ppt/charts/")) requiresPageLayout = true;
           String candidate =
@@ -126,14 +164,14 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
                       : "xl/workbook.xml".equals(path) ? "xlsx" : null;
           if (candidate != null) {
             if (detected != null && !detected.equals(candidate))
-              throw new IOException("Неоднозначна структура Office-документа.");
+              throw new ReaderException("The structure of the Office document is ambiguous.");
             detected = candidate;
           }
           int n;
           while ((n = zip.read(buffer)) != -1) {
             total += n;
             if (total > UNPACKED_LIMIT)
-              throw new IOException("Розпакований документ перевищує 256 МБ.");
+              throw new ReaderException("The unpacked document is over 256 MB.");
           }
         }
       }
@@ -146,8 +184,8 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
     if (Arrays.equals(header, compound)) {
       return CompoundOfficeFormat.detect(local);
     }
-    throw new IOException(
-        "Вміст не відповідає підтримуваному Office-формату або файл зашифрований.");
+    throw new ReaderException(
+        "The content does not match a supported Office format, or the file is encrypted.");
   }
 
   @Override
@@ -160,6 +198,14 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
     if (fixed != null) fixed.prepare(page);
   }
 
+  /** Pages exist only after a conversion; the interactive view scrolls through the document. */
+  @Override
+  public PageSource pages() {
+    return fixed;
+  }
+
+  /** The scripts are the app's own viewer; it gets no access to files or to the network. */
+  @SuppressLint("SetJavaScriptEnabled")
   @Override
   public View createView(Context context, ReaderStyle style) {
     if (fixed != null) return fixed.createView(context, style);
@@ -175,7 +221,10 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
     settings.setSupportMultipleWindows(false);
     settings.setJavaScriptCanOpenWindowsAutomatically(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    web.setBackgroundColor(android.graphics.Color.parseColor(style.background()));
+    // Pages and tables have a scale of their own, a plain text is enlarged like a book.
+    settings.setBuiltInZoomControls("rtf".equals(format));
+    settings.setDisplayZoomControls(false);
+    web.setBackgroundColor(style.paper);
     web.setWebViewClient(
         new WebViewClient() {
           @Override
@@ -199,8 +248,19 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
               if ("/office/config.json".equals(path)) {
                 JSONObject config = new JSONObject();
                 config.put("format", format);
-                config.put("dark", style.theme >= 2);
-                config.put("background", style.background());
+                config.put("dark", style.dark());
+                config.put("background", ReaderStyle.css(style.paper));
+                config.put("foreground", ReaderStyle.css(style.ink));
+                config.put("accent", ReaderStyle.css(style.accent));
+                config.put("surface", ReaderStyle.css(style.bar));
+                config.put("desk", ReaderStyle.css(style.desk));
+                config.put(
+                    "line",
+                    ReaderStyle.css(ColorUtils.compositeColors(style.line(), style.bar)));
+                config.put("top", top);
+                config.put("bottom", bottom);
+                config.put("cutout", cutout);
+                config.put("bare", bare);
                 try {
                   config.put("viewState", new JSONObject(viewState));
                 } catch (Exception ignored) {
@@ -232,6 +292,22 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
               return blocked();
             }
           }
+
+          @Override
+          public void onPageFinished(WebView view, String url) {
+            // An outdated engine does not understand the scripts and would stay silent.
+            view.evaluateJavascript(
+                "!!(window.officeSearch && window.officeInitNavigation)",
+                started -> {
+                  if (!"true".equals(started) && generation == viewGeneration) fail();
+                });
+          }
+
+          @Override
+          public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            if (generation == viewGeneration && listener() != null) listener().crashed();
+            return true;
+          }
         });
     web.setWebChromeClient(
         new WebChromeClient() {
@@ -245,6 +321,8 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
             // No JavaScript-to-Java object bridge is exposed to document content.
             if ("OFFICE_CHROME_HIDE".equals(value) && chromeHidden != null) chromeHidden.run();
             else if ("OFFICE_CHROME_SHOW".equals(value) && chromeShown != null) chromeShown.run();
+            else if (value.startsWith("OFFICE_PANEL:") && panelListener != null)
+              panelListener.changed(value.endsWith("true"));
             else if (value.startsWith("OFFICE_INFO:")) {
               try {
                 JSONObject info = new JSONObject(value.substring(12));
@@ -264,24 +342,35 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
                   new JSONObject(state);
                   viewState = state;
                   preferences.edit().putString(stateKey, state).apply();
+                  if (onMove != null) onMove.run();
                 }
+              } catch (Exception ignored) {
+              }
+            } else if (value.startsWith("OFFICE_SEARCH:")) {
+              try {
+                JSONObject result = new JSONObject(value.substring(14));
+                if (found != null)
+                  found.onFindResultReceived(
+                      result.getInt("index") - 1, result.getInt("total"), true);
               } catch (Exception ignored) {
               }
             } else if ("OFFICE_READY".equals(value)) {
               ready = true;
               if (onReady != null) onReady.run();
-            } else if ("OFFICE_ERROR".equals(value) && failureListener != null)
-              web.post(
-                  () ->
-                      failureListener.failed(
-                          "Не вдалося відтворити Office-документ. Файл може бути пошкодженим,"
-                              + " захищеним або містити непідтримувані елементи. Перевірте також"
-                              + " оновлення Android System WebView."));
+            } else if ("OFFICE_ERROR".equals(value)) web.post(OfficeDocumentRendererImpl.this::fail);
             return true;
           }
         });
     web.loadUrl("https://reader.invalid/office/index.html");
     return web;
+  }
+
+  private void fail() {
+    if (failureListener != null)
+      failureListener.failed(
+          "Could not show the Office document. The file may be damaged, protected or contain"
+              + " unsupported elements. Also check for an update of Android System"
+              + " WebView.");
   }
 
   private static WebResourceResponse response(String mime, InputStream stream) {
@@ -302,12 +391,23 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
   }
 
   @Override
-  public void search(String query) {
+  public void search(String query, WebView.FindListener listener) {
+    found = listener;
     if (web != null && ready)
       web.evaluateJavascript("window.officeSearch(" + JSONObject.quote(query) + ")", null);
   }
 
   @Override
+  public void searchNext(boolean forward) {
+    if (web != null && ready)
+      web.evaluateJavascript("window.officeSearchStep(" + forward + ")", null);
+  }
+
+  @Override
+  public void clearSearch() {
+    search("", null);
+  }
+
   public android.graphics.Bitmap thumbnail(int page) {
     return fixed == null ? null : fixed.thumbnail(page);
   }
@@ -323,7 +423,7 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
       fixed = initialized;
     } catch (Exception e) {
       initialized.close();
-      throw new IOException("Не вдалося відкрити сторінки документа.", e);
+      throw new ReaderException("Could not open the pages of the document.", e);
     }
   }
 
@@ -350,14 +450,14 @@ public final class OfficeDocumentRendererImpl extends HtmlRenderer {
     }
   }
 
-  public void captureState() {
-    if (web != null && ready) web.evaluateJavascript("window.officeCaptureState()", null);
-  }
-
   @Override
-  public int scroll() {
-    captureState();
-    return 0;
+  public void detach() {
+    super.detach();
+    viewGeneration++;
+    failureListener = null;
+    panelListener = null;
+    chromeHidden = chromeShown = onReady = onMove = null;
+    found = null;
   }
 
   @Override

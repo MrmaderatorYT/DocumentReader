@@ -1,28 +1,169 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.DocumentReader.Base" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#22694F</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#D7EFDF</item>
-        <item name="colorOnPrimaryContainer">#174C34</item>
-        <item name="colorSecondary">#75633E</item>
-        <item name="colorSecondaryContainer">#E6EBD5</item>
-        <item name="colorOnSecondaryContainer">#35442C</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="android:colorBackground">#F6F8F4</item>
-        <item name="colorSurface">#F6F8F4</item>
-        <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainer">#EDF2EC</item>
-        <item name="colorSurfaceContainerHigh">#E6EDE4</item>
-        <item name="colorOnSurface">#1C2C23</item>
-        <item name="colorOnSurfaceVariant">#627466</item>
-        <item name="colorOutlineVariant">#DBE5DA</item>
-        <item name="colorOutline">#8C9D8D</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:fontFamily">sans</item>
+    <style name="Base.Theme.DocumentReader" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">#18211C</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.DocumentReader.BottomSheet</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.DocumentReader.AlertDialog</item>
     </style>
-    <style name="Theme.DocumentReader" parent="Theme.DocumentReader.Base" />
+
+    <!-- The full Material 3 set, so that no component falls back to the library's purple.
+         values-night/themes.xml holds the same list with the dark palette. -->
+    <style name="Theme.DocumentReader" parent="Base.Theme.DocumentReader">
+        <item name="colorPrimary">@color/light_primary</item>
+        <item name="colorOnPrimary">@color/light_on_primary</item>
+        <item name="colorPrimaryContainer">@color/light_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/light_on_primary_container</item>
+        <item name="colorPrimaryInverse">@color/light_primary_inverse</item>
+        <item name="colorSecondary">@color/light_secondary</item>
+        <item name="colorOnSecondary">@color/light_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/light_on_secondary_container</item>
+        <item name="colorTertiary">@color/light_tertiary</item>
+        <item name="colorOnTertiary">@color/light_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/light_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/light_on_tertiary_container</item>
+        <item name="colorError">@color/light_error</item>
+        <item name="colorOnError">@color/light_on_error</item>
+        <item name="colorErrorContainer">@color/light_error_container</item>
+        <item name="colorOnErrorContainer">@color/light_on_error_container</item>
+        <item name="android:colorBackground">@color/light_surface</item>
+        <item name="colorOnBackground">@color/light_on_surface</item>
+        <item name="colorSurface">@color/light_surface</item>
+        <item name="colorOnSurface">@color/light_on_surface</item>
+        <item name="colorSurfaceVariant">@color/light_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/light_on_surface_variant</item>
+        <item name="colorSurfaceDim">@color/light_surface_dim</item>
+        <item name="colorSurfaceBright">@color/light_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/light_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/light_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/light_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/light_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/light_surface_container_highest</item>
+        <item name="colorSurfaceInverse">@color/light_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/light_on_surface_inverse</item>
+        <item name="colorOutline">@color/light_outline</item>
+        <item name="colorOutlineVariant">@color/light_outline_variant</item>
+    </style>
+
+    <!-- Paper of the reading screen. It may differ from the look of the app, so nothing here depends
+         on the day or night mode. -->
+    <style name="ThemeOverlay.DocumentReader.Light" parent="ThemeOverlay.Material3.Light">
+        <item name="colorPrimary">@color/light_primary</item>
+        <item name="colorOnPrimary">@color/light_on_primary</item>
+        <item name="colorPrimaryContainer">@color/light_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/light_on_primary_container</item>
+        <item name="colorPrimaryInverse">@color/light_primary_inverse</item>
+        <item name="colorSecondary">@color/light_secondary</item>
+        <item name="colorOnSecondary">@color/light_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/light_on_secondary_container</item>
+        <item name="colorTertiary">@color/light_tertiary</item>
+        <item name="colorOnTertiary">@color/light_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/light_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/light_on_tertiary_container</item>
+        <item name="colorError">@color/light_error</item>
+        <item name="colorOnError">@color/light_on_error</item>
+        <item name="colorErrorContainer">@color/light_error_container</item>
+        <item name="colorOnErrorContainer">@color/light_on_error_container</item>
+        <item name="android:colorBackground">@color/light_surface</item>
+        <item name="colorOnBackground">@color/light_on_surface</item>
+        <item name="colorSurface">@color/light_surface</item>
+        <item name="colorOnSurface">@color/light_on_surface</item>
+        <item name="colorSurfaceVariant">@color/light_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/light_on_surface_variant</item>
+        <item name="colorSurfaceDim">@color/light_surface_dim</item>
+        <item name="colorSurfaceBright">@color/light_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/light_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/light_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/light_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/light_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/light_surface_container_highest</item>
+        <item name="colorSurfaceInverse">@color/light_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/light_on_surface_inverse</item>
+        <item name="colorOutline">@color/light_outline</item>
+        <item name="colorOutlineVariant">@color/light_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.DocumentReader.Dark" parent="ThemeOverlay.Material3.Dark">
+        <item name="colorPrimary">@color/dark_primary</item>
+        <item name="colorOnPrimary">@color/dark_on_primary</item>
+        <item name="colorPrimaryContainer">@color/dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/dark_on_primary_container</item>
+        <item name="colorPrimaryInverse">@color/dark_primary_inverse</item>
+        <item name="colorSecondary">@color/dark_secondary</item>
+        <item name="colorOnSecondary">@color/dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/dark_on_secondary_container</item>
+        <item name="colorTertiary">@color/dark_tertiary</item>
+        <item name="colorOnTertiary">@color/dark_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/dark_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/dark_on_tertiary_container</item>
+        <item name="colorError">@color/dark_error</item>
+        <item name="colorOnError">@color/dark_on_error</item>
+        <item name="colorErrorContainer">@color/dark_error_container</item>
+        <item name="colorOnErrorContainer">@color/dark_on_error_container</item>
+        <item name="android:colorBackground">@color/dark_surface</item>
+        <item name="colorOnBackground">@color/dark_on_surface</item>
+        <item name="colorSurface">@color/dark_surface</item>
+        <item name="colorOnSurface">@color/dark_on_surface</item>
+        <item name="colorSurfaceVariant">@color/dark_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/dark_on_surface_variant</item>
+        <item name="colorSurfaceDim">@color/dark_surface_dim</item>
+        <item name="colorSurfaceBright">@color/dark_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/dark_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/dark_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/dark_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/dark_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/dark_surface_container_highest</item>
+        <item name="colorSurfaceInverse">@color/dark_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/dark_on_surface_inverse</item>
+        <item name="colorOutline">@color/dark_outline</item>
+        <item name="colorOutlineVariant">@color/dark_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.DocumentReader.Sepia" parent="ThemeOverlay.DocumentReader.Light">
+        <item name="colorPrimary">#7A5A1E</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#EED9A6</item>
+        <item name="colorOnPrimaryContainer">#4A3408</item>
+        <item name="colorSecondaryContainer">#E7D6AC</item>
+        <item name="colorOnSecondaryContainer">#45350F</item>
+        <item name="android:colorBackground">#F4ECD8</item>
+        <item name="colorOnBackground">#3E3325</item>
+        <item name="colorSurface">#F4ECD8</item>
+        <item name="colorOnSurface">#3E3325</item>
+        <item name="colorSurfaceVariant">#E3D7BA</item>
+        <item name="colorOnSurfaceVariant">#6A5A41</item>
+        <item name="colorSurfaceContainerLowest">#FBF5E6</item>
+        <item name="colorSurfaceContainerLow">#F0E7D1</item>
+        <item name="colorSurfaceContainer">#EBE1C9</item>
+        <item name="colorSurfaceContainerHigh">#E5DABF</item>
+        <item name="colorSurfaceContainerHighest">#DED2B4</item>
+        <item name="colorOutline">#8A795B</item>
+        <item name="colorOutlineVariant">#D2C5A4</item>
+    </style>
+    <style name="ThemeOverlay.DocumentReader.Black" parent="ThemeOverlay.DocumentReader.Dark">
+        <item name="android:colorBackground">#000000</item>
+        <item name="colorOnBackground">#C7D0C8</item>
+        <item name="colorSurface">#000000</item>
+        <item name="colorOnSurface">#C7D0C8</item>
+        <item name="colorOnSurfaceVariant">#99A69C</item>
+        <item name="colorSurfaceContainerLowest">#000000</item>
+        <item name="colorSurfaceContainerLow">#0A0D0B</item>
+        <item name="colorSurfaceContainer">#0E1210</item>
+        <item name="colorSurfaceContainerHigh">#161B18</item>
+        <item name="colorSurfaceContainerHighest">#202622</item>
+        <item name="colorOutlineVariant">#2C342F</item>
+    </style>
+
+    <style name="ThemeOverlay.DocumentReader.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.DocumentReader.BottomSheet</item>
+    </style>
+    <style name="Widget.DocumentReader.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="android:maxWidth">640dp</item>
+    </style>
+    <style name="ThemeOverlay.DocumentReader.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.DocumentReader.Title</item>
+    </style>
+    <style name="MaterialAlertDialog.DocumentReader.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textSize">22sp</item>
+    </style>
 </resources>

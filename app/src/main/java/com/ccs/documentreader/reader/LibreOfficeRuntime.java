@@ -19,14 +19,14 @@ final class LibreOfficeRuntime {
   public static File convert(Context context, File input, String format, String job)
       throws IOException {
     if (!java.util.Arrays.asList("pdf", "doc", "ppt", "xls", "docx", "pptx", "xlsx")
-        .contains(format)) throw new IOException("Непідтримуваний формат конвертації.");
+        .contains(format)) throw new ReaderException("This format cannot be converted.");
     synchronized (LOCK) {
       try {
         if (office == null) {
           unpack(context, "unpack", context.getFilesDir().getParentFile());
           File profile = new File(context.getCacheDir(), "lo-profile");
           if (!profile.isDirectory() && !profile.mkdirs())
-            throw new IOException("Не вдалося підготувати Office-профіль.");
+            throw new ReaderException("Could not prepare the Office profile.");
           try (FileWriter settings =
               new FileWriter(new File(profile, "registrymodifications.xcu"))) {
             settings.write(
@@ -52,7 +52,7 @@ final class LibreOfficeRuntime {
           LibreOfficeKit.init(context);
           java.nio.ByteBuffer handle = LibreOfficeKit.getLibreOfficeKitHandle();
           nativeHandle = handle;
-          if (handle == null) throw new IOException("Не вдалося запустити LibreOffice.");
+          if (handle == null) throw new ReaderException("Could not start LibreOffice.");
           office = new Office(handle);
         }
         android.util.Log.d("OfficeConversion", "LOAD_BEGIN");
@@ -60,8 +60,8 @@ final class LibreOfficeRuntime {
             NativeOfficeOptions.load(nativeHandle, input.getAbsolutePath());
         android.util.Log.d("OfficeConversion", "LOAD_END");
         if (document == null)
-          throw new IOException(
-              "Не вдалося відкрити документ. Він може бути захищеним або пошкодженим.");
+          throw new ReaderException(
+              "Could not open the document. It may be protected or damaged.");
         File output = new File(context.getCacheDir(), "office-render-" + job + "." + format);
         boolean completed = false;
         try {
@@ -69,7 +69,7 @@ final class LibreOfficeRuntime {
           document.saveAs(output.getAbsolutePath(), format, "");
           android.util.Log.d("OfficeConversion", "EXPORT_END");
           if (output.length() < 8)
-            throw new IOException("Не вдалося відтворити сторінки документа.");
+            throw new ReaderException("Could not show the pages of the document.");
           completed = true;
           return output;
         } finally {
@@ -77,7 +77,7 @@ final class LibreOfficeRuntime {
           if (!completed) output.delete();
         }
       } catch (LinkageError e) {
-        throw new IOException("Рушій Office недоступний для цього пристрою.", e);
+        throw new ReaderException("The Office engine is not available for this device.", e);
       }
     }
   }
@@ -91,7 +91,7 @@ final class LibreOfficeRuntime {
       if (target.isFile()) return;
       File parent = target.getParentFile();
       if (!parent.isDirectory() && !parent.mkdirs())
-        throw new IOException("Не вдалося підготувати Office-рушій.");
+        throw new ReaderException("Could not prepare the Office engine.");
       try (InputStream in = context.getAssets().open(asset);
           OutputStream out = new FileOutputStream(target)) {
         byte[] buffer = new byte[8192];

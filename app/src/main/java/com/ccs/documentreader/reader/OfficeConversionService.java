@@ -31,9 +31,9 @@ public final class OfficeConversionService extends Service {
                                 .getPath()
                                 .startsWith(getCacheDir().getCanonicalPath() + File.separator)
                             || !source.isFile())
-                          throw new IOException("Немає доступу до тимчасового документа.");
+                          throw new ReaderException("There is no access to the temporary document.");
                         if (!input.getString("job", "").matches("[a-f0-9-]{36}"))
-                          throw new IOException("Неправильний запит конвертації.");
+                          throw new ReaderException("Invalid conversion request.");
                         File output =
                             LibreOfficeRuntime.convert(
                                 OfficeConversionService.this,
@@ -44,9 +44,9 @@ public final class OfficeConversionService extends Service {
                       } catch (Exception | LinkageError error) {
                         result.putString(
                             "error",
-                            error.getMessage() == null
-                                ? "Не вдалося відтворити документ."
-                                : error.getMessage());
+                            error instanceof ReaderException && error.getMessage() != null
+                                ? error.getMessage()
+                                : "Could not show the document.");
                       }
                       Message message = Message.obtain(null, 2);
                       message.setData(result);

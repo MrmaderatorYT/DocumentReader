@@ -1,0 +1,11 @@
+# Signing: never commit keys or passwords
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# Local files and build results
+local.properties
+.gradle/
+build/
+.DS_Store

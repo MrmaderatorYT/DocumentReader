@@ -14,20 +14,20 @@ final class CompoundOfficeFormat {
       ByteBuffer h = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
       int shift = h.getShort(30), sectorSize = 1 << shift;
       if ((shift != 9 && shift != 12) || h.getShort(28) != (short) 0xfffe)
-        throw new IOException("Пошкоджений бінарний Office-файл.");
+        throw new ReaderException("The old Office file is damaged.");
       List<Integer> fat = new ArrayList<>();
       int fatCount = h.getInt(44);
       if (fatCount < 1 || fatCount > 8192)
-        throw new IOException("Пошкоджена структура бінарного Office-файла.");
+        throw new ReaderException("The structure of the old Office file is damaged.");
       List<Integer> fatSectors = new ArrayList<>();
       for (int i = 0; i < Math.min(fatCount, 109); i++) fatSectors.add(h.getInt(76 + i * 4));
       int difat = h.getInt(68), difatSector = h.getInt(64);
       Set<Integer> seenDifat = new HashSet<>();
       if (difat < 0 || difat > 128)
-        throw new IOException("Пошкоджена таблиця секторів Office-файла.");
+        throw new ReaderException("The sector table of the Office file is damaged.");
       for (int n = 0; n < difat; n++) {
         if (!seenDifat.add(difatSector))
-          throw new IOException("Циклічна таблиця секторів Office-файла.");
+          throw new ReaderException("The sector table of the Office file loops.");
         ByteBuffer d =
             ByteBuffer.wrap(sector(input, difatSector, sectorSize)).order(ByteOrder.LITTLE_ENDIAN);
         for (int i = 0; i < sectorSize / 4 - 1 && fatSectors.size() < fatCount; i++)
@@ -35,7 +35,7 @@ final class CompoundOfficeFormat {
         difatSector = d.getInt(sectorSize - 4);
       }
       if (fatSectors.size() != fatCount)
-        throw new IOException("Неповна таблиця секторів Office-файла.");
+        throw new ReaderException("The sector table of the Office file is incomplete.");
       for (int sector : fatSectors) {
         byte[] data = sector(input, sector, sectorSize);
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
@@ -47,7 +47,7 @@ final class CompoundOfficeFormat {
       int current = h.getInt(48);
       while (current >= 0) {
         if (!visited.add(current) || visited.size() > 4096 || current >= fat.size())
-          throw new IOException("Пошкоджений каталог Office-файла.");
+          throw new ReaderException("The directory of the Office file is damaged.");
         byte[] data = sector(input, current, sectorSize);
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
         for (int offset = 0; offset < data.length; offset += 128) {
@@ -67,7 +67,7 @@ final class CompoundOfficeFormat {
         current = fat.get(current);
       }
       if (directory.isEmpty() || directory.get(0)[0] != 5)
-        throw new IOException("Пошкоджений кореневий каталог Office-файла.");
+        throw new ReaderException("The root directory of the Office file is damaged.");
       Set<String> names = new HashSet<>();
       Set<Integer> seenEntries = new HashSet<>();
       ArrayDeque<Integer> pending = new ArrayDeque<>();
@@ -75,19 +75,19 @@ final class CompoundOfficeFormat {
       while (!pending.isEmpty()) {
         int index = pending.remove();
         if (index >= directory.size() || !seenEntries.add(index))
-          throw new IOException("Пошкоджене дерево каталогу Office-файла.");
+          throw new ReaderException("The directory tree of the Office file is damaged.");
         int[] node = directory.get(index);
         if (node[0] == 2) names.add(directoryNames.get(index));
         if (node[1] >= 0) pending.add(node[1]);
         if (node[2] >= 0) pending.add(node[2]);
       }
       if (names.contains("EncryptedPackage") || names.contains("EncryptionInfo"))
-        throw new IOException("Документ захищений паролем. Розблокуйте його у власника.");
+        throw new ReaderException("The document is protected with a password. Ask its owner to unlock it.");
       List<String> formats = new ArrayList<>();
       if (names.contains("WordDocument")) formats.add("doc");
       if (names.contains("Workbook") || names.contains("Book")) formats.add("xls");
       if (names.contains("PowerPoint Document")) formats.add("ppt");
-      if (formats.size() != 1) throw new IOException("Бінарний Office-формат не розпізнано.");
+      if (formats.size() != 1) throw new ReaderException("The old Office format was not recognized.");
       return formats.get(0);
     }
   }
@@ -95,7 +95,7 @@ final class CompoundOfficeFormat {
   private static byte[] sector(RandomAccessFile input, int index, int size) throws IOException {
     long offset = (index + 1L) * size;
     if (index < 0 || offset > input.length() - size)
-      throw new IOException("Пошкоджений сектор Office-файла.");
+      throw new ReaderException("A sector of the Office file is damaged.");
     byte[] bytes = new byte[size];
     input.seek(offset);
     input.readFully(bytes);

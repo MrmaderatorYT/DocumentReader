@@ -11,16 +11,27 @@ import java.util.concurrent.atomic.*;
 public final class LibreOfficeConverter {
   private static final Object LOCK = new Object();
 
+  /** The engine is optional: a build without it still opens all modern Office files. */
+  public static boolean isAvailable(Context context) {
+    ClassLoader loader = context.getClassLoader();
+    return loader instanceof dalvik.system.BaseDexClassLoader
+        && ((dalvik.system.BaseDexClassLoader) loader).findLibrary("lo-native-code") != null;
+  }
+
   public static File toPdf(Context context, File input) throws IOException {
     return convert(context, input, "pdf");
   }
 
   public static File convert(Context context, File input, String format) throws IOException {
     if (Looper.myLooper() == Looper.getMainLooper())
-      throw new IOException("Конвертацію потрібно виконувати у фоновому потоці.");
+      throw new ReaderException("The conversion must run on a background thread.");
     synchronized (LOCK) {
       if (!java.util.Arrays.asList("pdf", "doc", "ppt", "xls", "docx", "pptx", "xlsx")
-          .contains(format)) throw new IOException("Непідтримуваний формат конвертації.");
+          .contains(format)) throw new ReaderException("This format cannot be converted.");
+      if (!isAvailable(context))
+        throw new ReaderException(
+            "The old DOC, XLS and PPT formats cannot be opened yet. Save the document"
+                + " as DOCX, XLSX, PPTX or PDF.");
       String job = java.util.UUID.randomUUID().toString();
       Context app = context.getApplicationContext();
       CountDownLatch done = new CountDownLatch(1);
@@ -51,41 +62,41 @@ public final class LibreOfficeConverter {
               try {
                 new Messenger(binder).send(request);
               } catch (RemoteException e) {
-                error.set("Не вдалося запустити Office-рушій.");
+                error.set("Could not start the Office engine.");
                 done.countDown();
               }
             }
 
             public void onServiceDisconnected(ComponentName name) {
-              error.set("Office-рушій завершив роботу. Спробуйте інший режим перегляду.");
+              error.set("The Office engine has stopped. Try another view.");
               done.countDown();
             }
 
             public void onNullBinding(ComponentName name) {
-              error.set("Office-рушій недоступний.");
+              error.set("The Office engine is unavailable.");
               done.countDown();
             }
           };
       boolean bound =
           app.bindService(
               new Intent(app, OfficeConversionService.class), connection, Context.BIND_AUTO_CREATE);
-      if (!bound) throw new IOException("Не вдалося запустити Office-рушій.");
+      if (!bound) throw new ReaderException("Could not start the Office engine.");
       boolean finished = false;
       try {
         finished = done.await(input.length() > 32L * 1024 * 1024 ? 180 : 45, TimeUnit.SECONDS);
         if (!finished)
-          throw new IOException(
-              "Документ не вдалося відкрити за відведений час. Спробуйте інтерактивний режим або"
-                  + " інший файл.");
-        if (error.get() != null) throw new IOException(error.get());
-        if (output.get() == null) throw new IOException("Office-рушій не повернув документ.");
+          throw new ReaderException(
+              "The document took too long to open. Try the interactive view or"
+                  + " another file.");
+        if (error.get() != null) throw new ReaderException(error.get());
+        if (output.get() == null) throw new ReaderException("The Office engine returned no document.");
         File result = new File(output.get()).getCanonicalFile();
         if (!result.getPath().startsWith(app.getCacheDir().getCanonicalPath() + File.separator)
-            || !result.isFile()) throw new IOException("Не вдалося отримати сторінки документа.");
+            || !result.isFile()) throw new ReaderException("Could not get the pages of the document.");
         return result;
       } catch (InterruptedException interrupted) {
         Thread.currentThread().interrupt();
-        throw new IOException("Відкриття скасовано.", interrupted);
+        throw new ReaderException("Opening was canceled.", interrupted);
       } finally {
         if (!finished && remote.get() != null) {
           Parcel parcel = Parcel.obtain();

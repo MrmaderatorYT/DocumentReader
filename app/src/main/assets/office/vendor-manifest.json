@@ -332,7 +332,7 @@
   ],
   "patches": [
     "RTF loader wired to bundled MIT RTF.js",
-    "Ukrainian e-virt-table messages",
+    "Reader wording of e-virt-table messages",
     "Preserve sparse custom row-height arrays in spreadsheet JS and Worker"
   ]
 }
